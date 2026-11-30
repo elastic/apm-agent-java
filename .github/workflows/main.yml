@@ -318,7 +318,8 @@ jobs:
           - version: '28-ea'
             distribution: 'temurin'
             experimental: true
-            maven_test_args: '-Dnet.bytebuddy.safe=false'
+            # JDK 28 disables ReflectionFactory.newConstructorForSerialization, which Objenesis (Mockito) relies on
+            maven_test_args: '-Dnet.bytebuddy.safe=false -DargLine=-Djdk.reflect.allowNonSerializableConstruction=true'
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/workflows/maven-goal-jdk
