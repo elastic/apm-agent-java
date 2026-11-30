@@ -9,11 +9,11 @@ This file contains all changes which are not released yet.
 
 # Fixes
 <!--FIXES-START-->
-- Fix JVM tool bootstrap check when program arguments contain slashes - [#4269](https://github.com/elastic/apm-agent-java/issues/4269)
+
 <!--FIXES-END-->
 # Features and enhancements
 <!--ENHANCEMENTS-START-->
-- Spring 4 is no longer experimental - [#4609](https://github.com/elastic/apm-agent-java/pull/4609)
+
 <!--ENHANCEMENTS-END-->
 # Deprecations
 <!--DEPRECATIONS-START-->
