@@ -298,6 +298,8 @@ jobs:
       contains(github.event.pull_request.labels.*.name, 'ci:jdk-compatibility')
       || inputs.jdk_compatibility_ci == true
     runs-on: ubuntu-latest
+    # early-access JDK builds are allowed to fail without failing the workflow
+    continue-on-error: ${{ matrix.experimental == true }}
     strategy:
       fail-fast: false #Even if the tests fail on one JDK we want to know if it also fails on others
       matrix:
@@ -315,6 +317,7 @@ jobs:
             maven_test_args: '-Dnet.bytebuddy.safe=false'
           - version: '28-ea'
             distribution: 'temurin'
+            experimental: true
             maven_test_args: '-Dnet.bytebuddy.safe=false'
     steps:
       - uses: actions/checkout@v7
