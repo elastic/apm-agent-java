@@ -4,3 +4,5 @@ co.elastic.apm.agent.springai.EmbeddingModelInstrumentation
 co.elastic.apm.agent.springai.VectorStoreInstrumentation
 co.elastic.apm.agent.springai.VectorStoreQueryInstrumentation
 co.elastic.apm.agent.springai.ToolCallbackInstrumentation
+co.elastic.apm.agent.springai.McpSyncToolCallbackInstrumentation
+co.elastic.apm.agent.springai.McpAsyncToolCallbackInstrumentation

@@ -22,6 +22,7 @@ import co.elastic.apm.agent.testutils.TestClassWithDependencyRunner;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.ArrayList;
 import java.util.List;
 
 class SpringAiVersionIT {
@@ -29,20 +30,23 @@ class SpringAiVersionIT {
     @ParameterizedTest
     @ValueSource(strings = {"1.0.8", "1.1.7"})
     void rejectsUnsupportedSpringAiVersions(String version) throws Exception {
-        runVersionTest(version, SpringAiUnsupportedVersionTest.class);
+        runVersionTest(version, SpringAiUnsupportedVersionTest.class, false);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"2.0.0", "2.0.2"})
     void acceptsSupportedSpringAiVersions(String version) throws Exception {
-        runVersionTest(version, SpringAiSupportedVersionTest.class);
+        runVersionTest(version, SpringAiSupportedVersionTest.class, true);
     }
 
-    private static void runVersionTest(String version, Class<?> testClass) throws Exception {
-        List<String> dependencies = List.of(
+    private static void runVersionTest(String version, Class<?> testClass, boolean includeMcp) throws Exception {
+        List<String> dependencies = new ArrayList<>(List.of(
             "org.springframework.ai:spring-ai-model:" + version,
             "org.springframework.ai:spring-ai-commons:" + version,
-            "org.springframework.ai:spring-ai-vector-store:" + version);
+            "org.springframework.ai:spring-ai-vector-store:" + version));
+        if (includeMcp) {
+            dependencies.add("org.springframework.ai:spring-ai-mcp-annotations:" + version);
+        }
         TestClassWithDependencyRunner runner = new TestClassWithDependencyRunner(
             dependencies, testClass.getName());
         runner.run();

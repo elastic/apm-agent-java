@@ -45,6 +45,12 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-mcp-annotations</artifactId>
+            <version>${version.spring-ai}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
             <groupId>io.projectreactor</groupId>
             <artifactId>reactor-core</artifactId>
             <version>${version.reactor}</version>
@@ -73,6 +79,15 @@
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-core</artifactId>
             <version>${version.log4j2-test}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Jackson 3.1 uses the Jackson 2 annotations artifact. The repository's
+             dependency management otherwise downgrades it below the version
+             required by Spring AI 2's MCP callback implementation. -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+            <version>2.21</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

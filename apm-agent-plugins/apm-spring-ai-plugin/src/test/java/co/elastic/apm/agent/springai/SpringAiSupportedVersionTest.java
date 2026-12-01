@@ -23,14 +23,26 @@ import org.junit.jupiter.api.Test;
 
 import java.net.URLClassLoader;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 @TestClassWithDependencyRunner.DisableOutsideOfRunner
 class SpringAiSupportedVersionTest {
+
+    private static final String[] MCP_CALLBACK_CLASSES = {
+        "org/springframework/ai/mcp/annotation/method/tool/SyncMcpToolMethodCallback.class",
+        "org/springframework/ai/mcp/annotation/method/tool/SyncStatelessMcpToolMethodCallback.class",
+        "org/springframework/ai/mcp/annotation/method/tool/AsyncMcpToolMethodCallback.class",
+        "org/springframework/ai/mcp/annotation/method/tool/AsyncStatelessMcpToolMethodCallback.class"
+    };
 
     @Test
     void acceptsSpringAiVersion() throws Exception {
         URLClassLoader versionClassLoader = (URLClassLoader) getClass().getClassLoader();
         try (URLClassLoader isolatedClassLoader = new URLClassLoader(versionClassLoader.getURLs(), null)) {
             SpringAiClassLoaderMatcherAssertions.assertClassLoaderMatcher(isolatedClassLoader, true);
+            for (String callbackClass : MCP_CALLBACK_CLASSES) {
+                assertThat(isolatedClassLoader.getResource(callbackClass)).isNotNull();
+            }
         }
     }
 }

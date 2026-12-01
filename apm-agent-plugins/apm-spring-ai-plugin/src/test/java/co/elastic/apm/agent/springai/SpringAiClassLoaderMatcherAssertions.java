@@ -57,7 +57,9 @@ public class SpringAiClassLoaderMatcherAssertions {
             new EmbeddingModelInstrumentation(),
             new VectorStoreInstrumentation(),
             new VectorStoreQueryInstrumentation(),
-            new ToolCallbackInstrumentation()
+            new ToolCallbackInstrumentation(),
+            new McpSyncToolCallbackInstrumentation(),
+            new McpAsyncToolCallbackInstrumentation()
         );
     }
 }
