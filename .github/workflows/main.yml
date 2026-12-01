@@ -318,8 +318,10 @@ jobs:
           - version: '28-ea'
             distribution: 'temurin'
             experimental: true
-            # JDK 28 disables ReflectionFactory.newConstructorForSerialization, which Objenesis (Mockito) relies on
-            maven_test_args: '-Dnet.bytebuddy.safe=false -DargLine=-Djdk.reflect.allowNonSerializableConstruction=true'
+            maven_test_args: '-Dnet.bytebuddy.safe=false'
+            # JDK 28 disables ReflectionFactory.newConstructorForSerialization, which Objenesis (Mockito) relies on.
+            # Passed as an env var rather than -DargLine because some modules (dubbo, spring-webmvc, ...) hard-code <argLine> in their pom.
+            java_tool_options: '-Djdk.reflect.allowNonSerializableConstruction=true'
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/workflows/maven-goal-jdk
@@ -328,6 +330,9 @@ jobs:
           test-java-distribution: ${{ matrix.distribution }}
           command: ./mvnw install -DskipTests=true -Dmaven.javadoc.skip=true
       - name: Run tests for ${{ matrix.version }}:${{ matrix.distribution }}
+        env:
+          # only set for the matrix entries that define it (empty otherwise)
+          JAVA_TOOL_OPTIONS: ${{ matrix.java_tool_options }}
         run: ./mvnw test -Delastic.jdkCompatibilityTest=true -Dtest_java_binary=${{ env.TEST_JAVA_BINARY }} -Dtest_java_version=${{ matrix.version }} ${{ matrix.maven_test_args }}
       - name: Store test results
         if: success() || failure()
