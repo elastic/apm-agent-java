@@ -83,6 +83,9 @@ public class McpSyncToolCallbackInstrumentation extends AbstractSpringAiInstrume
         public static void onExit(@Advice.Enter @Nullable Object transactionObject,
                                   @Advice.Return @Nullable McpSchema.CallToolResult result,
                                   @Advice.Thrown @Nullable Throwable thrown) {
+            if (transactionObject == null) {
+                return;
+            }
             SpringAiMcpServerHelper.endTransaction((Transaction<?>) transactionObject, result, thrown);
         }
     }

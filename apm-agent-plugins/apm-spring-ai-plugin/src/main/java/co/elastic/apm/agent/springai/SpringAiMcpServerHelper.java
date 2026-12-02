@@ -68,8 +68,8 @@ final class SpringAiMcpServerHelper {
     }
 
     @SuppressWarnings("unchecked")
-    static Mono<?> wrapResult(final McpSchema.CallToolRequest request, final Mono<?> source,
-                              @Nullable final ClassLoader initiatingClassLoader) {
+    static Mono<?> wrapAsyncResult(final McpSchema.CallToolRequest request, final Mono<?> source,
+                                   @Nullable final ClassLoader initiatingClassLoader) {
         final Mono<McpSchema.CallToolResult> typedSource = (Mono<McpSchema.CallToolResult>) source;
         return Mono.defer(() -> {
             final Transaction<?> transaction = startTransaction(request, initiatingClassLoader);
@@ -98,22 +98,24 @@ final class SpringAiMcpServerHelper {
         });
     }
 
-    static void endTransaction(@Nullable Transaction<?> transaction,
+    static void endTransaction(Transaction<?> transaction,
                                @Nullable McpSchema.CallToolResult result,
                                @Nullable Throwable thrown) {
-        if (transaction != null) {
+        if (thrown == null) {
             addResult(transaction, result);
-            transaction.captureException(thrown)
-                .withOutcome(isFailure(result, thrown) ? Outcome.FAILURE : Outcome.SUCCESS)
-                .deactivate()
-                .end();
         }
+        transaction.captureException(thrown)
+            .withOutcome(isFailure(result, thrown) ? Outcome.FAILURE : Outcome.SUCCESS)
+            .deactivate()
+            .end();
     }
 
     private static void endAsyncTransaction(Transaction<?> transaction,
                                             @Nullable McpSchema.CallToolResult result,
                                             @Nullable Throwable thrown) {
-        addResult(transaction, result);
+        if (thrown == null) {
+            addResult(transaction, result);
+        }
         transaction.captureException(thrown)
             .withOutcome(isFailure(result, thrown) ? Outcome.FAILURE : Outcome.SUCCESS)
             .end();

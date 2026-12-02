@@ -75,11 +75,11 @@ public class McpAsyncToolCallbackInstrumentation extends AbstractSpringAiInstrum
                                      @Advice.Origin Class<?> callbackClass,
                                      @Advice.Return @Nullable Mono<?> result,
                                      @Advice.Thrown @Nullable Throwable thrown) {
-            if (thrown == null && result != null) {
-                return SpringAiMcpServerHelper.wrapResult(
-                    request, result, PrivilegedActionUtils.getClassLoader(callbackClass));
+            if (thrown != null || result == null) {
+                return result;
             }
-            return result;
+            return SpringAiMcpServerHelper.wrapAsyncResult(
+                request, result, PrivilegedActionUtils.getClassLoader(callbackClass));
         }
     }
 }

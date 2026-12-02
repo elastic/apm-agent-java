@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Test;
 
 import java.net.URLClassLoader;
 
+// This test must only run through TestClassWithDependencyRunner, which supplies the unsupported
+// Spring AI version in an isolated class loader instead of using the module's regular test classpath.
 @TestClassWithDependencyRunner.DisableOutsideOfRunner
 class SpringAiUnsupportedVersionTest {
 

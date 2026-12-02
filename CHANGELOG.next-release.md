@@ -13,7 +13,7 @@ This file contains all changes which are not released yet.
 <!--FIXES-END-->
 # Features and enhancements
 <!--ENHANCEMENTS-START-->
-- Add experimental auto-instrumentation for Spring AI 2.x chat models, embedding models, vector stores, client tool callbacks, and MCP server tool calls, with opt-in AI content capture
+- Add experimental auto-instrumentation for Spring AI 2.x chat models, embedding models, vector stores, client tool callbacks, and MCP server tool calls, with opt-in AI content capture - [#4622](https://github.com/elastic/apm-agent-java/pull/4622)
 
 <!--ENHANCEMENTS-END-->
 # Deprecations
