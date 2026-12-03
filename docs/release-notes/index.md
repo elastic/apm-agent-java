@@ -26,6 +26,16 @@ To check for security updates, go to [Security announcements for the Elastic sta
 
 % ### Fixes [elastic-apm-java-agent-versionext-fixes]
 
+## 1.57.2 [elastic-apm-java-agent-1-57-2-release-notes]
+**Release date:** November 30, 2026
+
+### Features and enhancements [elastic-apm-java-agent-1-57-2-features-enhancements]
+- Spring boot 4 is no longer experimental - [#4609](https://github.com/elastic/apm-agent-java/pull/4609)
+
+### Fixes [elastic-apm-java-agent-1-57-2-fixes]
+- Fix JVM tool bootstrap check when program arguments contain slashes - [#4602](https://github.com/elastic/apm-agent-java/pull/4602)
+- Fix Spring WebFlux error capture missing fields - [#4633](https://github.com/elastic/apm-agent-java/pull/4633)
+
 ## 1.57.1 [elastic-apm-java-agent-1-57-1-release-notes]
 **Release date:** October 15, 2026
 
