@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SpringAiSupportedVersionTest {
 
     private static final String[] MCP_CALLBACK_CLASSES = {
+        "io/modelcontextprotocol/client/McpAsyncClient.class",
         "org/springframework/ai/mcp/annotation/method/tool/SyncMcpToolMethodCallback.class",
         "org/springframework/ai/mcp/annotation/method/tool/SyncStatelessMcpToolMethodCallback.class",
         "org/springframework/ai/mcp/annotation/method/tool/AsyncMcpToolMethodCallback.class",

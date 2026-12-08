@@ -24,8 +24,6 @@ import co.elastic.apm.agent.tracer.TraceState;
 import co.elastic.apm.agent.tracer.Tracer;
 import co.elastic.apm.agent.tracer.Transaction;
 import co.elastic.apm.agent.tracer.configuration.CoreConfiguration;
-import co.elastic.apm.agent.tracer.dispatch.AbstractHeaderGetter;
-import co.elastic.apm.agent.tracer.dispatch.TextHeaderGetter;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.springframework.ai.util.JsonHelper;
 import reactor.core.publisher.Mono;
@@ -51,7 +49,7 @@ final class SpringAiMcpServerHelper {
         Map<String, Object> metadata = request.meta();
         Transaction<?> transaction = tracer.startChildTransaction(
             metadata == null ? Collections.emptyMap() : metadata,
-            McpMetaHeaderGetter.INSTANCE,
+            McpMetaHeaderAccessor.INSTANCE,
             initiatingClassLoader);
         if (transaction == null) {
             return null;
@@ -151,17 +149,4 @@ final class SpringAiMcpServerHelper {
         return value.substring(0, value.offsetByCodePoints(0, maxCodePoints));
     }
 
-    private static class McpMetaHeaderGetter
-        extends AbstractHeaderGetter<String, Map<String, Object>>
-        implements TextHeaderGetter<Map<String, Object>> {
-
-        private static final McpMetaHeaderGetter INSTANCE = new McpMetaHeaderGetter();
-
-        @Nullable
-        @Override
-        public String getFirstHeader(String headerName, Map<String, Object> carrier) {
-            Object value = carrier.get(headerName);
-            return value == null ? null : value.toString();
-        }
-    }
 }
