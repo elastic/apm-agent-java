@@ -60,7 +60,9 @@ public class SpringAiClassLoaderMatcherAssertions {
             new ToolCallbackInstrumentation(),
             new McpClientTraceContextInstrumentation(),
             new McpSyncToolCallbackInstrumentation(),
-            new McpAsyncToolCallbackInstrumentation()
+            new McpAsyncToolCallbackInstrumentation(),
+            new McpSyncToolSpecificationInstrumentation(),
+            new McpStatelessSyncToolSpecificationInstrumentation()
         );
     }
 }

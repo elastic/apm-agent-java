@@ -24,6 +24,8 @@ import co.elastic.apm.agent.tracer.TraceState;
 import co.elastic.apm.agent.tracer.Tracer;
 import co.elastic.apm.agent.tracer.Transaction;
 import co.elastic.apm.agent.tracer.configuration.CoreConfiguration;
+import io.modelcontextprotocol.server.McpServerFeatures;
+import io.modelcontextprotocol.server.McpStatelessServerFeatures;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.springframework.ai.util.JsonHelper;
 import reactor.core.publisher.Mono;
@@ -63,6 +65,73 @@ final class SpringAiMcpServerHelper {
             .withOtelAttribute("gen_ai.tool.name", toolName);
         captureContent(transaction, "gen_ai.tool.call.arguments", request.arguments());
         return transaction;
+    }
+
+    static McpServerFeatures.SyncToolSpecification wrapSyncToolSpecification(
+        McpServerFeatures.SyncToolSpecification specification,
+        @Nullable ClassLoader initiatingClassLoader) {
+        return new McpServerFeatures.SyncToolSpecification(specification.tool(), (exchange, request) -> {
+            Transaction<?> transaction = startAndActivateTransaction(request, initiatingClassLoader);
+            if (transaction == null) {
+                return specification.callHandler().apply(exchange, request);
+            }
+            try {
+                McpSchema.CallToolResult result = specification.callHandler().apply(exchange, request);
+                endTransactionSafely(transaction, result, null);
+                return result;
+            } catch (RuntimeException | Error failure) {
+                endTransactionSafely(transaction, null, failure);
+                throw failure;
+            }
+        });
+    }
+
+    static McpStatelessServerFeatures.SyncToolSpecification wrapStatelessSyncToolSpecification(
+        McpStatelessServerFeatures.SyncToolSpecification specification,
+        @Nullable ClassLoader initiatingClassLoader) {
+        return new McpStatelessServerFeatures.SyncToolSpecification(specification.tool(), (transportContext, request) -> {
+            Transaction<?> transaction = startAndActivateTransaction(request, initiatingClassLoader);
+            if (transaction == null) {
+                return specification.callHandler().apply(transportContext, request);
+            }
+            try {
+                McpSchema.CallToolResult result = specification.callHandler().apply(transportContext, request);
+                endTransactionSafely(transaction, result, null);
+                return result;
+            } catch (RuntimeException | Error failure) {
+                endTransactionSafely(transaction, null, failure);
+                throw failure;
+            }
+        });
+    }
+
+    @Nullable
+    private static Transaction<?> startAndActivateTransaction(
+        McpSchema.CallToolRequest request, @Nullable ClassLoader initiatingClassLoader) {
+        Transaction<?> transaction = null;
+        try {
+            transaction = startTransaction(request, initiatingClassLoader);
+            return transaction == null ? null : transaction.activate();
+        } catch (Throwable ignored) {
+            if (transaction != null) {
+                try {
+                    transaction.end();
+                } catch (Throwable suppressed) {
+                    // Instrumentation must not affect application behavior.
+                }
+            }
+            return null;
+        }
+    }
+
+    private static void endTransactionSafely(Transaction<?> transaction,
+                                             @Nullable McpSchema.CallToolResult result,
+                                             @Nullable Throwable thrown) {
+        try {
+            endTransaction(transaction, result, thrown);
+        } catch (Throwable ignored) {
+            // Instrumentation must not affect application behavior.
+        }
     }
 
     @SuppressWarnings("unchecked")

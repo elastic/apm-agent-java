@@ -19,15 +19,25 @@
 package co.elastic.apm.agent.springai;
 
 import co.elastic.apm.agent.AbstractInstrumentationTest;
+import co.elastic.apm.agent.impl.transaction.SpanImpl;
 import co.elastic.apm.agent.impl.transaction.TransactionImpl;
 import co.elastic.apm.agent.tracer.Outcome;
+import io.modelcontextprotocol.common.McpTransportContext;
+import io.modelcontextprotocol.server.McpServerFeatures;
+import io.modelcontextprotocol.server.McpSyncServerExchange;
+import io.modelcontextprotocol.server.McpStatelessServerFeatures;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.mcp.McpToolUtils;
 import org.springframework.ai.mcp.annotation.method.tool.AsyncMcpToolMethodCallback;
 import org.springframework.ai.mcp.annotation.method.tool.AsyncStatelessMcpToolMethodCallback;
 import org.springframework.ai.mcp.annotation.method.tool.ReturnMode;
 import org.springframework.ai.mcp.annotation.method.tool.SyncMcpToolMethodCallback;
 import org.springframework.ai.mcp.annotation.method.tool.SyncStatelessMcpToolMethodCallback;
+import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.ai.tool.method.MethodToolCallbackProvider;
 import reactor.core.Disposable;
 import reactor.core.publisher.Mono;
 
@@ -38,6 +48,7 @@ import java.util.Map;
 
 import static co.elastic.apm.agent.testutils.assertions.Assertions.assertThat;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 
 class SpringAiMcpServerInstrumentationTest extends AbstractInstrumentationTest {
 
@@ -75,6 +86,26 @@ class SpringAiMcpServerInstrumentationTest extends AbstractInstrumentationTest {
         assertThat(reporter.getFirstTransaction())
             .hasName("tools/call weather")
             .hasOutcome(Outcome.SUCCESS);
+    }
+
+    @Test
+    void tracesMethodToolCallbackProviderCallWithoutClientTraceContext() {
+        McpServerFeatures.SyncToolSpecification specification =
+            McpToolUtils.toSyncToolSpecification(methodToolCallback());
+
+        specification.callHandler().apply(mock(McpSyncServerExchange.class), requestWithoutMetadata());
+
+        assertMethodToolCallbackTransactionAndSpan();
+    }
+
+    @Test
+    void tracesStatelessMethodToolCallbackProviderCallWithoutClientTraceContext() {
+        McpStatelessServerFeatures.SyncToolSpecification specification =
+            McpToolUtils.toStatelessSyncToolSpecification(methodToolCallback(), null);
+
+        specification.callHandler().apply(McpTransportContext.EMPTY, requestWithoutMetadata());
+
+        assertMethodToolCallbackTransactionAndSpan();
     }
 
     @Test
@@ -145,11 +176,38 @@ class SpringAiMcpServerInstrumentationTest extends AbstractInstrumentationTest {
         assertThat(transaction.getTraceContext().getParentId().toString()).isEqualTo(PARENT_ID);
     }
 
+    private void assertMethodToolCallbackTransactionAndSpan() {
+        TransactionImpl transaction = reporter.getFirstTransaction();
+        assertThat(transaction)
+            .hasName("tools/call weather")
+            .hasType("request")
+            .hasOutcome(Outcome.SUCCESS);
+        assertThat(transaction.getTraceContext().getParentId().isEmpty()).isTrue();
+
+        SpanImpl span = reporter.getFirstSpan();
+        assertThat(span)
+            .hasName("execute_tool weather")
+            .hasParent(transaction);
+        assertThat(reporter.getSpans()).hasSize(1);
+    }
+
     private static McpSchema.CallToolRequest request() {
         Map<String, Object> arguments = Collections.singletonMap("city", "Berlin");
         Map<String, Object> meta = new HashMap<>();
         meta.put("traceparent", "00-" + TRACE_ID + "-" + PARENT_ID + "-01");
         return new McpSchema.CallToolRequest("weather", arguments, meta);
+    }
+
+    private static McpSchema.CallToolRequest requestWithoutMetadata() {
+        return new McpSchema.CallToolRequest(
+            "weather", Collections.singletonMap("city", "Berlin"), null);
+    }
+
+    private static ToolCallback methodToolCallback() {
+        return MethodToolCallbackProvider.builder()
+            .toolObjects(new MethodToolProviderTools())
+            .build()
+            .getToolCallbacks()[0];
     }
 
     private static Method toolMethod() throws NoSuchMethodException {
@@ -183,6 +241,13 @@ class SpringAiMcpServerInstrumentationTest extends AbstractInstrumentationTest {
 
         public String failingWeather() {
             throw new IllegalStateException("weather service unavailable");
+        }
+    }
+
+    static class MethodToolProviderTools {
+        @Tool(name = "weather", description = "Gets the weather")
+        public String weather(@ToolParam(description = "City") String city) {
+            return "sunny in " + city;
         }
     }
 }

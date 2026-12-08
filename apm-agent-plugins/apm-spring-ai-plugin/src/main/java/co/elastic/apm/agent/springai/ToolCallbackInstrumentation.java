@@ -33,9 +33,12 @@ import static net.bytebuddy.matcher.ElementMatchers.isInterface;
 import static net.bytebuddy.matcher.ElementMatchers.nameContains;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 import static net.bytebuddy.matcher.ElementMatchers.not;
+import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
 import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
 public class ToolCallbackInstrumentation extends AbstractSpringAiInstrumentation {
+
+    private static final String TOOL_CONTEXT = "org.springframework.ai.chat.model.ToolContext";
 
     @Override
     public ElementMatcher<? super NamedElement> getTypeMatcherPreFilter() {
@@ -49,7 +52,10 @@ public class ToolCallbackInstrumentation extends AbstractSpringAiInstrumentation
 
     @Override
     public ElementMatcher<? super MethodDescription> getMethodMatcher() {
-        return named("call").and(takesArguments(String.class));
+        return named("call")
+            .and(takesArgument(0, String.class))
+            .and(takesArguments(1)
+                .or(takesArguments(2).and(takesArgument(1, named(TOOL_CONTEXT)))));
     }
 
     @Override
@@ -59,19 +65,37 @@ public class ToolCallbackInstrumentation extends AbstractSpringAiInstrumentation
 
     public static class ToolCallbackAdvice {
 
+        private static final ThreadLocal<Object> activeCallback = new ThreadLocal<>();
+
         @Nullable
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onEnter(@Advice.This ToolCallback callback,
                                      @Advice.Argument(0) String toolInput) {
+            Object previousCallback = activeCallback.get();
+            if (previousCallback == callback) {
+                return null;
+            }
             Span<?> span = SpringAiSpanHelper.startToolSpan(callback, toolInput);
-            return span == null ? null : span.activate();
+            Span<?> activeSpan = span == null ? null : span.activate();
+            activeCallback.set(callback);
+            return new Object[]{previousCallback, activeSpan};
         }
 
         @Advice.OnMethodExit(suppress = Throwable.class, onThrowable = Throwable.class, inline = false)
-        public static void onExit(@Advice.Enter @Nullable Object spanObject,
+        public static void onExit(@Advice.Enter @Nullable Object stateObject,
                                   @Advice.Return @Nullable String result,
                                   @Advice.Thrown @Nullable Throwable thrown) {
-            SpringAiSpanHelper.endToolSpan((Span<?>) spanObject, result, thrown);
+            if (stateObject == null) {
+                return;
+            }
+            Object[] state = (Object[]) stateObject;
+            Object previousCallback = state[0];
+            if (previousCallback == null) {
+                activeCallback.remove();
+            } else {
+                activeCallback.set(previousCallback);
+            }
+            SpringAiSpanHelper.endToolSpan((Span<?>) state[1], result, thrown);
         }
     }
 }

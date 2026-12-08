@@ -38,6 +38,7 @@ import org.springframework.ai.chat.metadata.DefaultUsage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.document.Document;
@@ -48,7 +49,9 @@ import org.springframework.ai.embedding.EmbeddingRequest;
 import org.springframework.ai.embedding.EmbeddingResponse;
 import org.springframework.ai.embedding.EmbeddingResponseMetadata;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.definition.ToolDefinition;
+import org.springframework.ai.tool.method.MethodToolCallbackProvider;
 import org.springframework.ai.vectorstore.AbstractVectorStoreBuilder;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.observation.AbstractObservationVectorStore;
@@ -186,6 +189,40 @@ class SpringAiInstrumentationTest extends AbstractInstrumentationTest {
             .hasOtelAttribute("spring.ai.tool.definition.name", "weather");
         assertThat(span.getOtelAttributes())
             .doesNotContainKeys("spring.ai.tool.call.arguments", "spring.ai.tool.call.result");
+    }
+
+    @Test
+    void capturesToolCallbackWithContext() {
+        TransactionImpl transaction = startTestRootTransaction();
+        try {
+            methodToolCallback().call(
+                "{\"password\":\"secret\"}", new ToolContext(Collections.emptyMap()));
+        } finally {
+            transaction.deactivate().end();
+        }
+
+        assertThat(reporter.getFirstSpan()).hasName("execute_tool weather");
+        assertThat(reporter.getSpans()).hasSize(1);
+    }
+
+    @Test
+    void createsOneSpanWhenToolCallbackDelegatesToContextOverload() {
+        TransactionImpl transaction = startTestRootTransaction();
+        try {
+            methodToolCallback().call("{\"password\":\"secret\"}");
+        } finally {
+            transaction.deactivate().end();
+        }
+
+        assertThat(reporter.getFirstSpan()).hasName("execute_tool weather");
+        assertThat(reporter.getSpans()).hasSize(1);
+    }
+
+    private static ToolCallback methodToolCallback() {
+        return MethodToolCallbackProvider.builder()
+            .toolObjects(new TestTools())
+            .build()
+            .getToolCallbacks()[0];
     }
 
     @Test
@@ -465,6 +502,13 @@ class SpringAiInstrumentationTest extends AbstractInstrumentationTest {
 
         @Override
         public String call(String toolInput) {
+            return "secret result";
+        }
+    }
+
+    static class TestTools {
+        @Tool(name = "weather", description = "Gets the weather")
+        String weather(String password) {
             return "secret result";
         }
     }
