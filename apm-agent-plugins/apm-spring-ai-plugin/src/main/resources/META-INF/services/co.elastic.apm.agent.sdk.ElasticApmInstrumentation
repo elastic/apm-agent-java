@@ -1,0 +1,11 @@
+co.elastic.apm.agent.springai.ChatModelInstrumentation
+co.elastic.apm.agent.springai.StreamingChatModelInstrumentation
+co.elastic.apm.agent.springai.EmbeddingModelInstrumentation
+co.elastic.apm.agent.springai.VectorStoreInstrumentation
+co.elastic.apm.agent.springai.VectorStoreQueryInstrumentation
+co.elastic.apm.agent.springai.ToolCallbackInstrumentation
+co.elastic.apm.agent.springai.McpClientTraceContextInstrumentation
+co.elastic.apm.agent.springai.McpSyncToolCallbackInstrumentation
+co.elastic.apm.agent.springai.McpAsyncToolCallbackInstrumentation
+co.elastic.apm.agent.springai.McpSyncToolSpecificationInstrumentation
+co.elastic.apm.agent.springai.McpStatelessSyncToolSpecificationInstrumentation
