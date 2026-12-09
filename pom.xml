@@ -103,7 +103,7 @@
         <version.asm>9.11.1</version.asm>
         <version.cucumber>5.4.0</version.cucumber>
 
-        <version.mockito>5.24.0</version.mockito>
+        <version.mockito>5.25.0</version.mockito>
 
         <!-- used both for plugin & annotations dependency -->
         <version.animal-sniffer>1.17</version.animal-sniffer>
@@ -814,7 +814,7 @@
         <dependency>
             <groupId>org.awaitility</groupId>
             <artifactId>awaitility</artifactId>
-            <version>4.3.0</version>
+            <version>4.4.0</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
