@@ -27,6 +27,8 @@ import co.elastic.apm.agent.test.JavaExecutable;
 import net.bytebuddy.agent.ByteBuddyAgent;
 import net.bytebuddy.dynamic.loading.ClassInjector;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledForJreRange;
+import org.junit.jupiter.api.condition.JRE;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
@@ -90,6 +92,7 @@ class IndyBootstrapTest extends AbstractInstrumentationTest {
     }
 
     @Test
+    @EnabledForJreRange(min = JRE.JAVA_9)
     void testModuleOpeningFailure() throws Exception {
         String className = "java.lang.UninitializedIndyBootstrapDispatcher";
         Field instrumentation = ElasticApmAgent.class.getDeclaredField("instrumentation");
