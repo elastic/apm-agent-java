@@ -317,8 +317,9 @@ public class IndyBootstrap {
                     if (!ElasticApmAgent.openModule(lookupAnchor, IndyBootstrap.class.getClassLoader(), Collections.singleton(packageName))) {
                         throw new IllegalStateException("Could not open package " + packageName);
                     }
-                    // Reflective access preserves the Java 7 API baseline.
-                    Object lookup = MethodHandles.class.getMethod("privateLookupIn", Class.class, MethodHandles.Lookup.class)
+                    // privateLookupIn is Java 9+, so only that call is reflective to keep the Java 7 API baseline.
+                    MethodHandles.Lookup lookup = (MethodHandles.Lookup) MethodHandles.class
+                        .getMethod("privateLookupIn", Class.class, MethodHandles.Lookup.class)
                         .invoke(null, lookupAnchor, MethodHandles.lookup());
                     ClassInjector.UsingLookup.of(lookup).injectRaw(Collections.singletonMap(className, classBytes));
                 } catch (Exception lookupException) {
