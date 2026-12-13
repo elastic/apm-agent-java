@@ -18,11 +18,13 @@
  */
 package co.elastic.apm.lucee;
 
+import co.elastic.apm.agent.MockReporter;
 import co.elastic.apm.agent.test.AgentFileAccessor;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -94,7 +96,8 @@ abstract class AbstractLuceeIT {
             .withEnv("LUCEE_JAVA_OPTS", "-Xms64m -Xmx768m -javaagent:" + AGENT_IN_CONTAINER)
             .withEnv("ELASTIC_APM_SERVER_URL", "http://apm-server:8080")
             .withEnv("ELASTIC_APM_SERVICE_NAME", "lucee-it")
-            .withEnv("ELASTIC_APM_API_REQUEST_TIME", "1s")
+            // events are sent as soon as they are complete: when the transaction is there, so are its spans and errors
+            .withEnv("ELASTIC_APM_REPORT_SYNC", "true")
             .withEnv("ELASTIC_APM_METRICS_INTERVAL", "0s")
             .withEnv("ELASTIC_APM_CENTRAL_CONFIG", "false")
             .withEnv("ELASTIC_APM_SPAN_COMPRESSION_ENABLED", "false")
@@ -109,6 +112,21 @@ abstract class AbstractLuceeIT {
         for (GenericContainer<?> container : new GenericContainer<?>[]{lucee, mailtrap, apm}) {
             if (container != null) {
                 container.stop();
+            }
+        }
+    }
+
+    /** What the agent reported is checked against the intake schemas, whatever the test looked at. */
+    @AfterEach
+    void reportedEventsMatchTheIntakeSchemas() {
+        MockReporter schemas = new MockReporter();
+        for (JsonNode event : apm.events()) {
+            if (event.has("transaction")) {
+                schemas.verifyTransactionSchema(event.get("transaction"));
+            } else if (event.has("span")) {
+                schemas.verifySpanSchema(event.get("span"));
+            } else if (event.has("error")) {
+                schemas.verifyErrorSchema(event.get("error"));
             }
         }
     }
@@ -252,8 +270,6 @@ abstract class AbstractLuceeIT {
 
         JsonNode transaction = await().atMost(30, TimeUnit.SECONDS).pollInterval(500, TimeUnit.MILLISECONDS)
             .until(() -> transactionOf(path), t -> t != null);
-        // the spans and the errors are sent in the same flush, or in the next one
-        Thread.sleep(2500);
         return new Scenario(response.statusCode(), response.body(), transaction, apm.events());
     }
 
@@ -281,13 +297,7 @@ abstract class AbstractLuceeIT {
             return null;
         };
         // the spooler tries the delivery in its own thread, shortly after the submission
-        JsonNode delivery = await().atMost(60, TimeUnit.SECONDS).pollInterval(1, TimeUnit.SECONDS).until(find::get, t -> t != null);
-        try {
-            Thread.sleep(2500);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        return delivery;
+        return await().atMost(60, TimeUnit.SECONDS).pollInterval(500, TimeUnit.MILLISECONDS).until(find::get, t -> t != null);
     }
 
     private String mailtrapRequest(String method) throws Exception {
