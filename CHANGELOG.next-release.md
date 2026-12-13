@@ -14,6 +14,7 @@ This file contains all changes which are not released yet.
 <!--FIXES-END-->
 # Features and enhancements
 <!--ENHANCEMENTS-START-->
+- Add instrumentation for the Lucee CFML server (5.3 to 8.0): requests, `cfhttp`, `cfexecute`, `cfmail` (submission and spooled delivery), locks, spreadsheets, `internalRequest`, and error capture of uncaught errors. Instrumentation groups such as `lucee`, `mail` or `execute` can be turned off with `disable_instrumentations`
 
 <!--ENHANCEMENTS-END-->
 # Deprecations
