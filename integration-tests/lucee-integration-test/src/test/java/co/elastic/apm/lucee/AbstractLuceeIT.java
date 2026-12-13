@@ -29,6 +29,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.extension.TestWatcher;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -64,6 +67,23 @@ abstract class AbstractLuceeIT {
 
     private final String imageTag;
     private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
+
+    /** A failure on its own says little: shows what the agent and Lucee logged, which is also kept in the container logs. */
+    @RegisterExtension
+    final TestWatcher showLogsOnFailure = new TestWatcher() {
+        @Override
+        public void testFailed(ExtensionContext context, Throwable cause) {
+            System.err.println("---- " + context.getDisplayName() + " failed on lucee/lucee:" + imageTag + ", what the agent and Lucee logged:");
+            System.err.println(relevant(lucee.getLogs()));
+            try {
+                // a mail that could not be delivered is recorded there by Lucee itself
+                System.err.println("---- mail.log of Lucee:");
+                System.err.println(lucee.execInContainer("sh", "-c", "find /opt/lucee -name mail.log -exec tail -n 40 {} +").getStdout());
+            } catch (Exception e) {
+                System.err.println("mail.log not available: " + e);
+            }
+        }
+    };
 
     private MockApmServer apm;
     private GenericContainer<?> mailtrap;
@@ -101,7 +121,7 @@ abstract class AbstractLuceeIT {
             .withEnv("ELASTIC_APM_METRICS_INTERVAL", "0s")
             .withEnv("ELASTIC_APM_CENTRAL_CONFIG", "false")
             .withEnv("ELASTIC_APM_SPAN_COMPRESSION_ENABLED", "false")
-            .withEnv("ELASTIC_APM_LOG_LEVEL", "INFO")
+            .withEnv("ELASTIC_APM_LOG_LEVEL", "DEBUG")
             .withStartupTimeout(Duration.ofMinutes(5))
             .waitingFor(Wait.forHttp("/ok.cfm").forPort(HTTP_PORT).forStatusCode(200));
         lucee.start();
@@ -260,6 +280,15 @@ abstract class AbstractLuceeIT {
     }
 
     // ------------------------------------------------------------------------------------------------ helpers
+
+    /** The log of the container is mostly the debug output of the agent tracing types and spans: keeps the end of what is worth reading. */
+    private static String relevant(String logs) {
+        List<String> lines = java.util.Arrays.stream(logs.split("\n"))
+            // what the plugin logged, the warnings and the errors: the rest is the agent tracing every type and span
+            .filter(l -> l.contains("agent.lucee.") || l.matches(".* (WARN|ERROR) .*") || l.contains("Exception"))
+            .collect(java.util.stream.Collectors.toList());
+        return String.join("\n", lines.subList(Math.max(0, lines.size() - 150), lines.size()));
+    }
 
     /** Requests the page, and returns what the agent reported for it. */
     private Scenario run(String path) throws Exception {
