@@ -13,7 +13,7 @@
     <properties>
         <apm-agent-parent.base.dir>${project.basedir}/../..</apm-agent-parent.base.dir>
         <!-- Lucee release the instrumentation matchers are verified against, see the lucee-X.Y profiles -->
-        <lucee.test.version>8.0.0.310</lucee.test.version>
+        <lucee.test.version>7.1.1.17</lucee.test.version>
         <skipTests>false</skipTests>
     </properties>
 
@@ -131,6 +131,8 @@
         </profile>
         <profile>
             <id>lucee-7.1</id>
+            <!-- the default, the latest GA release: it runs on Java 17, and a plain build verifies it. Selecting any other profile replaces it -->
+            <activation><activeByDefault>true</activeByDefault></activation>
             <properties><lucee.test.version>7.1.1.17</lucee.test.version></properties>
             <dependencies>
                 <!-- Lucee 7+ moved from the javax to the jakarta servlet/jsp API -->
