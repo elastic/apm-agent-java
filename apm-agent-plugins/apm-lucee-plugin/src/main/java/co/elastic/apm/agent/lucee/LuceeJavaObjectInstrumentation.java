@@ -55,7 +55,7 @@ public class LuceeJavaObjectInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public Collection<String> getInstrumentationGroupNames() {
-        return Arrays.asList("lucee", "javaCall");
+        return Arrays.asList("lucee", "java-call");
     }
 
     @Override

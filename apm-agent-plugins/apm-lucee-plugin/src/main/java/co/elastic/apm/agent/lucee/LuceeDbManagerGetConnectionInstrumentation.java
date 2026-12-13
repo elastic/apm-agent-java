@@ -47,7 +47,7 @@ public class LuceeDbManagerGetConnectionInstrumentation extends LuceeBaseInstrum
 
     @Override
     public Collection<String> getInstrumentationGroupNames() {
-        return Arrays.asList("lucee", "getConnection");
+        return Arrays.asList("lucee", "get-connection");
     }
 
     @Override
