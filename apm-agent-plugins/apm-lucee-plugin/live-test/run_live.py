@@ -6,6 +6,7 @@ Runs the agent inside real Lucee servers, started with CommandBox, and checks wh
 
 For every version: a server is started on the `webroot` directory with the agent attached, every scenario page is
 requested, and the transaction, spans and errors received by `mock_apm.py` are checked.
+LIVE_AGENT_LOG_LEVEL=DEBUG makes the agent log what it instruments (the log is kept with --keep).
 Needs: CommandBox (`box`), python3, and a JVM for each Lucee line (see JAVA_HOMES).
 """
 import argparse
@@ -21,6 +22,8 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MOCK_PORT = 8200
+MAILTRAP_SMTP_PORT = 2525
+MAILTRAP_CONTROL_PORT = 2526
 BASE_PORT = 8510
 
 # Lucee 8 needs Java 21, Lucee 7 Java 17 or later, the lines before are fine (and closer to production) on Java 11
@@ -105,6 +108,69 @@ def check(results, name, ok, detail=""):
     results.append((name, bool(ok), detail))
 
 
+def trap(path="/messages", method="GET"):
+    req = urllib.request.Request("http://127.0.0.1:%d%s" % (MAILTRAP_CONTROL_PORT, path), method=method)
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        return json.loads(resp.read())
+
+
+def spooler_transaction(trace_id, seconds=60):
+    """The transaction of the first delivery attempt of the mail submitted in the trace, with its spans and errors."""
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        _, raw = mock("/_events")
+        events = json.loads(raw)
+        txs = [e["transaction"] for e in events if "transaction" in e
+               and e["transaction"].get("name") == "Lucee mail spooler" and e["transaction"].get("trace_id") == trace_id]
+        if txs:
+            time.sleep(2.5)
+            _, raw = mock("/_events")
+            events = json.loads(raw)
+            tx = [e["transaction"] for e in events if "transaction" in e
+                  and e["transaction"].get("name") == "Lucee mail spooler" and e["transaction"].get("trace_id") == trace_id][0]
+            spans = [normalize(e["span"]) for e in events if "span" in e and e["span"].get("transaction_id") == tx["id"]]
+            errors = [e["error"] for e in events if "error" in e and e["error"].get("transaction_id") == tx["id"]]
+            return tx, spans, errors, events
+        time.sleep(1)
+    return None, [], [], events
+
+
+def mail_scenarios(r):
+    """cfmail: the submission in the request, the delivery by the spooler as a transaction of the same trace."""
+    trap("/reset", "POST")
+    sc = run_page("/mail.cfm")
+    submit = sc.span(action="submit")
+    check(r, "cfmail: submission span in the request", sc.tx and submit and submit[0]["name"] == "cfmail", names(sc))
+    tx, spans, errors, events = spooler_transaction(sc.tx["trace_id"]) if sc.tx else (None, [], [], [])
+    check(r, "cfmail: the spooler delivery is a transaction", tx and tx.get("type") == "scheduled", tx and tx.get("type"))
+    check(r, "cfmail: the delivery continues the trace of the submission",
+          tx and submit and tx.get("parent_id") == submit[0]["id"], tx and (tx.get("parent_id"), submit and submit[0]["id"]))
+    check(r, "cfmail: the delivery succeeded, no error", tx and tx.get("outcome") == "success" and not errors,
+          tx and (tx.get("outcome"), [e.get("exception", {}).get("message") for e in errors]))
+    smtp = [s for s in spans if s.get("subtype") == "mailer" and s.get("action") == "send"]
+    check(r, "cfmail: SMTP span of the delivery, with the server", smtp and "127.0.0.1" in json.dumps(smtp[0]),
+          [{k: v for k, v in s.items() if k in ("name", "type", "subtype", "action", "context")} for s in spans])
+    got = trap()
+    check(r, "cfmail: the mail reached the mail trap", len(got) == 1 and got[0]["subject"] == "live-mail-subject", got)
+    dump = json.dumps(events)
+    check(r, "cfmail: recipient, subject and body are not reported",
+          not any(x in dump for x in ("to-live@example.test", "live-mail-subject", "live-mail-body")))
+
+    trap("/reset", "POST")
+    sc = run_page("/mail-refused.cfm")
+    check(r, "cfmail refused: the request itself is fine", sc.status == 200 and sc.tx and not sc.errors, (sc.status, [e.get("exception", {}).get("message") for e in sc.errors]))
+    tx, spans, errors, _ = spooler_transaction(sc.tx["trace_id"]) if sc.tx else (None, [], [], [])
+    check(r, "cfmail refused: the delivery transaction failed", tx and tx.get("outcome") == "failure", tx and tx.get("outcome"))
+    check(r, "cfmail refused: the failure is reported on it", len(errors) >= 1, errors)
+    check(r, "cfmail refused: nothing was delivered", trap() == [], trap())
+
+    trap("/reset", "POST")
+    sc = run_page("/mail-sync.cfm")
+    check(r, "cfmail synchronous: SMTP span under the request, no transaction of its own",
+          sc.span(action="submit") and [s for s in sc.spans if s.get("subtype") == "mailer" and s.get("action") == "send"] and not sc.errors, names(sc))
+    check(r, "cfmail synchronous: delivered", len(trap()) == 1, trap())
+
+
 def scenarios(r, version):
     sc = run_page("/lock.cfm")
     check(r, "lock: transaction reported", sc.tx)
@@ -153,6 +219,7 @@ def scenarios(r, version):
     # at least one request had to compile its template
     sc = run_page("/ok.cfm")
     check(r, "request answered", sc.status == 200 and sc.tx)
+    mail_scenarios(r)
 
 
 # ---------------------------------------------------------------------------------------------- servers
@@ -167,7 +234,7 @@ def start_server(version, port, agent, workdir, java_home):
         "-Delastic.apm.metrics_interval=0s",
         "-Delastic.apm.use_path_as_transaction_name=true",
         "-Delastic.apm.transaction_sample_rate=1.0",
-        "-Delastic.apm.log_level=INFO",
+        "-Delastic.apm.log_level=" + os.environ.get("LIVE_AGENT_LOG_LEVEL", "INFO"),
         "-Delastic.apm.log_file=%s" % log,
     ])
     conf = {"name": "apmlive-%s" % version, "openBrowser": False, "dockEnable": False,
@@ -211,6 +278,7 @@ def main():
     agent = os.path.abspath(args.agent)
 
     mock_proc = subprocess.Popen([sys.executable, os.path.join(HERE, "mock_apm.py"), str(MOCK_PORT)])
+    mail_proc = subprocess.Popen([sys.executable, os.path.join(HERE, "mailtrap.py"), str(MAILTRAP_SMTP_PORT), str(MAILTRAP_CONTROL_PORT)])
     time.sleep(1)
     failed = False
     try:
@@ -241,6 +309,7 @@ def main():
                 print("  logs kept in", workdir)
     finally:
         mock_proc.terminate()
+        mail_proc.terminate()
     sys.exit(1 if failed else 0)
 
 
