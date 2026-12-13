@@ -39,7 +39,7 @@ import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
  * <p>
  * By default Lucee does not send the mail in the request: it queues it, and a spooler thread sends it later, and
  * retries it when it fails. A failed delivery is therefore not an error of the request, nobody sees it but the mail log.
- * Each attempt made by the spooler ({@code MailSpoolerTask#execute}) is reported as a transaction of its own, of type
+ * Each attempt made by the spooler ({@code MailSpoolerTask#execute} or {@code #doExecute}) is reported as a transaction of its own, of type
  * {@code scheduled}, with the failure as the error of that transaction. It continues the trace of the {@code <cfmail>}
  * that queued the mail ({@link LuceeMailSubmitInstrumentation}), so that both halves are in the same trace.
  * </p>
@@ -57,8 +57,10 @@ public class LuceeMailSpoolerInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public ElementMatcher<? super MethodDescription> getMethodMatcher() {
-        // execute(Config)
-        return named("execute").and(takesArguments(1));
+        // execute(Config) up to the mail extension 1.1.0.17. Later versions of the extension (Lucee 8) leave it to the
+        // final execute(Config) of SpoolerTaskSupport and implement doExecute(Config) instead. When both are declared
+        // the attempt is only reported once, the second one is nested in the first one
+        return namedOneOf("execute", "doExecute").and(takesArguments(1));
     }
 
     @Override
