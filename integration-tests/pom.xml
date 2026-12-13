@@ -17,6 +17,7 @@
         <module>jakartaee-simple-webapp</module>
         <module>jsf-app</module>
         <module>application-server-integration-tests</module>
+        <module>lucee-integration-test</module>
         <module>spring-boot-1-5</module>
         <module>spring-boot-2</module>
         <module>soap-test</module>
