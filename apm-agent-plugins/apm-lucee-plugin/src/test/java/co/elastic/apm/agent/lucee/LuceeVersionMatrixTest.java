@@ -66,6 +66,15 @@ class LuceeVersionMatrixTest {
         // Apache POI, not part of Lucee
         LuceeSpreadsheetInstrumentation.class.getName());
 
+    /**
+     * The mail classes are in the core up to Lucee 7.0, and in the Mail extension (not on this classpath) from 7.1.
+     */
+    private static final Set<String> MAIL = Set.of(
+        LuceeMailSpoolerInstrumentation.class.getName(),
+        LuceeMailSendInstrumentation.class.getName(),
+        LuceeMailSubmitInstrumentation.class.getName(),
+        LuceeMailQueueInstrumentation.class.getName());
+
     private static ClassLoader inspectionLoader;
     private static TypePool pool;
     private static ClassFileLocator locator;
@@ -184,6 +193,10 @@ class LuceeVersionMatrixTest {
             }
         }
         assertThat(failures).describedAs(name + " advice cannot be applied").isEmpty();
-        assertThat(woven).describedAs(name + " matched no method in Lucee " + System.getProperty("lucee.version")).isNotEmpty();
+        boolean mailMovedToExtension = MAIL.contains(instrumentation.getClass().getName())
+            && !classNames.contains("lucee.runtime.net.smtp.SMTPClient");
+        if (!mailMovedToExtension) {
+            assertThat(woven).describedAs(name + " matched no method in Lucee " + System.getProperty("lucee.version")).isNotEmpty();
+        }
     }
 }

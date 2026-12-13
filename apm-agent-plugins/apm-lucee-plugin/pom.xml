@@ -50,6 +50,19 @@
             <version>${project.version}</version>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-email</artifactId>
+            <version>1.5</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- the mail classes of Lucee 5.3 to 6.2 (cfmail) load javax.mail; Lucee 7 uses jakarta.mail, see the lucee-7.0 profile -->
+        <dependency>
+            <groupId>com.sun.mail</groupId>
+            <artifactId>javax.mail</artifactId>
+            <version>1.6.2</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -108,6 +121,7 @@
             <id>lucee-7.0</id>
             <properties><lucee.test.version>7.0.6.10</lucee.test.version></properties>
             <dependencies>
+                <dependency><groupId>com.sun.mail</groupId><artifactId>jakarta.mail</artifactId><version>2.0.2</version><scope>test</scope></dependency>
                 <!-- Lucee 7+ moved from the javax to the jakarta servlet/jsp API -->
                 <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.0.0</version><scope>test</scope></dependency>
                 <dependency><groupId>jakarta.servlet.jsp</groupId><artifactId>jakarta.servlet.jsp-api</artifactId><version>3.1.1</version><scope>test</scope></dependency>
