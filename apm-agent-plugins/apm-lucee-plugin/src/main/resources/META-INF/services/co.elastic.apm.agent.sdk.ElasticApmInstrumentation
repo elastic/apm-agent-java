@@ -16,3 +16,7 @@ co.elastic.apm.agent.lucee.LuceeDuplicateInstrumentation
 co.elastic.apm.agent.lucee.LuceeErrorInstrumentation
 co.elastic.apm.agent.lucee.LuceeExecuteInstrumentation
 co.elastic.apm.agent.lucee.LuceeSpreadsheetInstrumentation
+co.elastic.apm.agent.lucee.LuceeMailSpoolerInstrumentation
+co.elastic.apm.agent.lucee.LuceeMailSendInstrumentation
+co.elastic.apm.agent.lucee.LuceeMailSubmitInstrumentation
+co.elastic.apm.agent.lucee.LuceeMailQueueInstrumentation
