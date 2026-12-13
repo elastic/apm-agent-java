@@ -96,7 +96,9 @@ class LuceeVersionMatrixTest {
             ClassFileLocator.ForJarFile.of(jar),
             ClassFileLocator.ForClassLoader.of(inspectionLoader));
         pool = new TypePool.Default.WithLazyResolution(
-            new TypePool.CacheProvider.Simple(), locator, TypePool.Default.ReaderMode.FAST, TypePool.ClassLoading.of(ClassLoader.getPlatformClassLoader()) /* JDK only, everything else is read from bytes */);
+            new TypePool.CacheProvider.Simple(), locator, TypePool.Default.ReaderMode.FAST,
+            // JDK only, everything else is read from bytes
+            TypePool.ClassLoading.of(ClassLoader.getPlatformClassLoader()));
     }
 
     private static void collect(JarFile jar) {
@@ -189,7 +191,8 @@ class LuceeVersionMatrixTest {
                     // optional third party library (smb, ftp...) that is bundled by Lucee as a separate OSGi bundle
                     continue;
                 }
-                failures.add(className + ": " + e + " at " + java.util.Arrays.stream(e.getStackTrace()).limit(8).map(StackTraceElement::toString).collect(Collectors.joining(" < ")));
+                failures.add(className + ": " + e + " at " + java.util.Arrays.stream(e.getStackTrace()).limit(8)
+                    .map(StackTraceElement::toString).collect(Collectors.joining(" < ")));
             }
         }
         assertThat(failures).describedAs(name + " advice cannot be applied").isEmpty();

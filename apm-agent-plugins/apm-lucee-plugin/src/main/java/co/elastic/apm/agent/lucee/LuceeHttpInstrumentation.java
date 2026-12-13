@@ -100,7 +100,8 @@ public class LuceeHttpInstrumentation extends LuceeBaseInstrumentation {
                 } catch (Throwable seconde) {}
             }
             if (url != null) {
-                span = HttpClientHelper.startHttpClientSpan(tracer.currentContext(), getMethodName(methodId), url.toString(), url.getProtocol(), url.getHost(), url.getPort());
+                span = HttpClientHelper.startHttpClientSpan(
+                    tracer.currentContext(), getMethodName(methodId), url.toString(), url.getProtocol(), url.getHost(), url.getPort());
             } else {
                 // unparseable url: no destination to report
                 span = HttpClientHelper.startHttpClientSpan(tracer.currentContext(), getMethodName(methodId), objurl, null, null, -1);

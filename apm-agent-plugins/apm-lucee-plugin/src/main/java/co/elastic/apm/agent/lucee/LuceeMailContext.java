@@ -72,7 +72,8 @@ final class LuceeMailContext {
 
     static final TextHeaderGetter<Map<String, String>> GETTER = new MapGetter();
 
-    private static final class MapGetter extends AbstractHeaderGetter<String, Map<String, String>> implements TextHeaderGetter<Map<String, String>> {
+    private static final class MapGetter extends AbstractHeaderGetter<String, Map<String, String>>
+        implements TextHeaderGetter<Map<String, String>> {
         @Nullable
         @Override
         public String getFirstHeader(String headerName, Map<String, String> headers) {

@@ -57,8 +57,10 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
 
     @Override
     public ElementMatcher<? super MethodDescription> getMethodMatcher() {
-        // 5.3: call(pc, template, method, Struct urls, Struct forms, Struct cookies, Struct headers, Object body, String charset, boolean addToken)
-        // 5.4: call(pc, template, method, Object urls, Object forms, Struct cookies, Struct headers, Object body, String charset, boolean addToken, boolean throwonerror)
+        // 5.3: call(pc, template, method, Struct urls, Struct forms, Struct cookies, Struct headers, Object body,
+        //       String charset, boolean addToken)
+        // 5.4: call(pc, template, method, Object urls, Object forms, Struct cookies, Struct headers, Object body,
+        //       String charset, boolean addToken, boolean throwonerror)
         return named("call")
             .and(takesArguments(10).or(takesArguments(11)))
             .and(takesArgument(0, named("lucee.runtime.PageContext")))
@@ -90,7 +92,8 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
             @Advice.Argument(value=2) @Nullable String method
             ) {
 
-            if (tracer == null || tracer.getActive() == null || tracer.currentTransaction() == null || pc == null || template == null || method == null) {
+            if (tracer == null || tracer.getActive() == null || tracer.currentTransaction() == null
+                || pc == null || template == null || method == null) {
                 return null;
             }
 
@@ -113,7 +116,8 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
             ((Span<?>)span).deactivate();
             ((Transaction<?>)currentTransaction).deactivate();
 
-            final Transaction<?> childTransaction = tracer.startChildTransaction(headersMap, new LuceeIRHeaderGetter(), clazz.getClassLoader());
+            final Transaction<?> childTransaction = tracer.startChildTransaction(
+                headersMap, new LuceeIRHeaderGetter(), clazz.getClassLoader());
 
             if (childTransaction != null) {
                 childTransaction.withName(method + " " + template);
@@ -165,7 +169,8 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
             }
         }
 
-        private static class LuceeIRHeaderGetter extends AbstractHeaderGetter<String, Map<String, String>> implements TextHeaderGetter<Map<String, String>> {
+        private static class LuceeIRHeaderGetter extends AbstractHeaderGetter<String, Map<String, String>>
+            implements TextHeaderGetter<Map<String, String>> {
 
             @Nullable
             @Override

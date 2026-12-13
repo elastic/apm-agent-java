@@ -116,7 +116,8 @@ public class LuceeHttpEngineInstrumentation extends LuceeBaseInstrumentation {
             String method = (request != null) ? request.getMethod() : "UNKNOWN";
             Object span;
             if (url != null) {
-                span = HttpClientHelper.startHttpClientSpan(tracer.currentContext(), method, url.toString(), url.getProtocol(), url.getHost(), url.getPort());
+                span = HttpClientHelper.startHttpClientSpan(
+                    tracer.currentContext(), method, url.toString(), url.getProtocol(), url.getHost(), url.getPort());
             } else {
                 span = HttpClientHelper.startHttpClientSpan(tracer.currentContext(), method, null, null, null, -1);
             }
