@@ -18,6 +18,8 @@
  */
 package co.elastic.apm.agent.lucee;
 
+import co.elastic.apm.agent.sdk.logging.Logger;
+import co.elastic.apm.agent.sdk.logging.LoggerFactory;
 import co.elastic.apm.agent.tracer.AbstractSpan;
 import co.elastic.apm.agent.tracer.Outcome;
 import co.elastic.apm.agent.tracer.Span;
@@ -40,6 +42,8 @@ import java.lang.reflect.Method;
  */
 final class LuceeErrors {
 
+    private static final Logger logger = LoggerFactory.getLogger(LuceeErrors.class);
+
     private static final String ABORT = "lucee.runtime.exp.Abort";
     private static final String REQUEST_TIMEOUT = "lucee.runtime.exp.RequestTimeoutException";
 
@@ -60,8 +64,9 @@ final class LuceeErrors {
             try {
                 Method m = t.getClass().getMethod("getPageException");
                 inner = (Throwable) m.invoke(t);
-            } catch (Throwable ignore) {
-                // keep what we have
+            } catch (Throwable e) {
+                // keep what we have: the error is reported wrapped, a Lucee change is the likely cause
+                logger.debug("Failed to unwrap the Lucee exception {}", t.getClass().getName(), e);
             }
             if (inner == null || inner == t) {
                 break;

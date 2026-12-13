@@ -18,6 +18,8 @@
  */
 package co.elastic.apm.agent.lucee;
 
+import co.elastic.apm.agent.sdk.logging.Logger;
+import co.elastic.apm.agent.sdk.logging.LoggerFactory;
 import co.elastic.apm.agent.httpclient.HttpClientHelper;
 import co.elastic.apm.agent.tracer.Span;
 import co.elastic.apm.agent.tracer.AbstractSpan;
@@ -53,6 +55,8 @@ import lucee.runtime.type.Struct;
  * </p>
  */
 public class LuceeHttpInstrumentation extends LuceeBaseInstrumentation {
+
+    private static final Logger logger = LoggerFactory.getLogger(LuceeHttpInstrumentation.class);
     // lucee.runtime.tag.Http#doEndTag
     @Override
     public ElementMatcher<? super TypeDescription> getTypeMatcher() {
@@ -114,6 +118,7 @@ public class LuceeHttpInstrumentation extends LuceeBaseInstrumentation {
                         tracer.currentContext().propagateContext(httpTag, headerSetter, null);
                     } catch (Throwable e) {
                         // the span is active: failing here would skip the exit advice and leave it active forever
+                        logger.debug("Failed to add the trace headers to the cfhttp tag, the trace stops at this request", e);
                     }
                 }
             }
@@ -137,7 +142,9 @@ public class LuceeHttpInstrumentation extends LuceeBaseInstrumentation {
                             if (span instanceof Span) {
                                 ((Span<?>) span).getContext().getHttp().withStatusCode((int)statusCode);
                             }
-                        } catch (Throwable e) {}
+                        } catch (Throwable e) {
+                            logger.debug("Failed to read the status code of the cfhttp result", e);
+                        }
                     }
                     LuceeErrors.markFailed((Span<?>) span, t);
                 } finally {

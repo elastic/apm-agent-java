@@ -18,6 +18,8 @@
  */
 package co.elastic.apm.agent.lucee;
 
+import co.elastic.apm.agent.sdk.logging.Logger;
+import co.elastic.apm.agent.sdk.logging.LoggerFactory;
 import co.elastic.apm.agent.tracer.dispatch.AbstractHeaderGetter;
 import co.elastic.apm.agent.tracer.dispatch.TextHeaderGetter;
 import co.elastic.apm.agent.tracer.dispatch.TextHeaderSetter;
@@ -35,6 +37,8 @@ import java.util.Map;
  * The map is bounded, and a mail restored from the spool after a restart simply has no link.
  */
 final class LuceeMailContext {
+
+    private static final Logger logger = LoggerFactory.getLogger(LuceeMailContext.class);
 
     private static final int MAX_PENDING = 1000;
 
@@ -55,6 +59,8 @@ final class LuceeMailContext {
             Object id = task != null ? task.getClass().getMethod("getId").invoke(task) : null;
             return id instanceof String ? (String) id : null;
         } catch (Throwable e) {
+            // without the id the delivery can not continue the trace of the submission, a Lucee change is the likely cause
+            logger.debug("Failed to read the id of the spooler task {}", task != null ? task.getClass().getName() : null, e);
             return null;
         }
     }
@@ -103,8 +109,9 @@ final class LuceeMailContext {
                     return new Object[]{host, ((Number) port).intValue()};
                 }
             }
-        } catch (Throwable ignored) {
-            // the destination is optional
+        } catch (Throwable e) {
+            // the destination is optional, without it the span only has no address, a Lucee change is the likely cause
+            logger.debug("Failed to read the SMTP destination of {}", client != null ? client.getClass().getName() : null, e);
         }
         return null;
     }

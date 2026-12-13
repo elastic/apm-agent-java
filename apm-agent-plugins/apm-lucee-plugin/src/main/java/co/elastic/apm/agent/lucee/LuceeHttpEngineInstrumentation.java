@@ -43,6 +43,8 @@
  */
 package co.elastic.apm.agent.lucee;
 
+import co.elastic.apm.agent.sdk.logging.Logger;
+import co.elastic.apm.agent.sdk.logging.LoggerFactory;
 import co.elastic.apm.agent.tracer.AbstractSpan;
 import co.elastic.apm.agent.tracer.Span;
 import co.elastic.apm.agent.tracer.dispatch.TextHeaderSetter;
@@ -76,6 +78,8 @@ import lucee.commons.net.http.HTTPResponse;
  * </p>
  */
 public class LuceeHttpEngineInstrumentation extends LuceeBaseInstrumentation {
+
+    private static final Logger logger = LoggerFactory.getLogger(LuceeHttpEngineInstrumentation.class);
 
     @Override
     public ElementMatcher<? super TypeDescription> getTypeMatcher() {
@@ -127,7 +131,9 @@ public class LuceeHttpEngineInstrumentation extends LuceeBaseInstrumentation {
                     try {
                         TextHeaderSetter<HttpUriRequest> headerSetter = new LuceeHttpEngineHeaderSetter();
                         tracer.currentContext().propagateContext(request, headerSetter, null);
-                    } catch (Throwable e) {}
+                    } catch (Throwable e) {
+                        logger.debug("Failed to add the trace headers to the HTTP request, the trace stops at this request", e);
+                    }
                 }
             }
             return span;
