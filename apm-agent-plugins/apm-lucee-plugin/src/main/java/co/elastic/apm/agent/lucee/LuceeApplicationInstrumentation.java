@@ -53,9 +53,9 @@ public class LuceeApplicationInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return CfCompileAdvice.class.getName();
+        return CfApplicationAdvice.class.getName();
     }
-    public static class CfCompileAdvice {
+    public static class CfApplicationAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute(

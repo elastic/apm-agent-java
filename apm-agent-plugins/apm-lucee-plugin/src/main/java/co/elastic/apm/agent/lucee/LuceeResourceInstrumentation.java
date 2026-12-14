@@ -60,9 +60,9 @@ public class LuceeResourceInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return CfRessourceAdvice.class.getName();
+        return CfResourceAdvice.class.getName();
     }
-    public static class CfRessourceAdvice {
+    public static class CfResourceAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute(

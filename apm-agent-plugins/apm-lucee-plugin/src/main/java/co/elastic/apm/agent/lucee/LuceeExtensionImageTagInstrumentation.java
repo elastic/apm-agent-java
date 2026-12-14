@@ -53,9 +53,9 @@ public class LuceeExtensionImageTagInstrumentation extends LuceeBaseInstrumentat
 
     @Override
     public String getAdviceClassName() {
-        return CfLockAdvice.class.getName();
+        return CfImageAdvice.class.getName();
     }
-    public static class CfLockAdvice {
+    public static class CfImageAdvice {
 
         @Advice.OnMethodEnter(suppress = Throwable.class, inline = false)
         public static Object onBeforeExecute(
