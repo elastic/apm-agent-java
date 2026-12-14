@@ -80,7 +80,7 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
 
     @Override
     public String getAdviceClassName() {
-        return CfInternalRequestAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeInternalRequestInstrumentation$CfInternalRequestAdvice";
     }
 
     public static class CfInternalRequestAdvice {
@@ -99,7 +99,6 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
             }
 
             
-            final AbstractSpan<?> currentTransaction = tracer.currentTransaction();
             Span<?> span = tracer.currentContext().createSpan();
             if (span == null) {
                 return null;
@@ -114,9 +113,8 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
             Map<String, String> headersMap = new HashMap<>();
             tracer.currentContext().propagateContext(headersMap, new LuceeIRHeaderSetter(), null);
 
-            ((Span<?>)span).deactivate();
-            ((Transaction<?>)currentTransaction).deactivate();
-
+            // the child transaction is activated on top of the span, whatever is below it in the stack,
+            // and the exit advice unwinds in the reverse order
             final Transaction<?> childTransaction = tracer.startChildTransaction(
                 headersMap, new LuceeIRHeaderGetter(), clazz.getClassLoader());
 
@@ -125,14 +123,10 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
                 childTransaction.setFrameworkName("Lucee");
                 childTransaction.withType(INTERNAL_REQUEST);
                 childTransaction.activate();
-            } else {
-                ((Transaction<?>)currentTransaction).activate();
-                ((Span<?>)span).activate();
             }
-            AbstractSpan<?>[] retval = new AbstractSpan[3];
+            AbstractSpan<?>[] retval = new AbstractSpan[2];
             retval[0] = childTransaction;
             retval[1] = span;
-            retval[2] = currentTransaction;
             return retval;
         }
 
@@ -143,10 +137,9 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
                 return;
             }
             AbstractSpan<?>[] spans = (AbstractSpan<?>[]) enter;
-            // null when no child transaction could be started, then the parent transaction and the span are still active
+            // null when no child transaction could be started
             Transaction<?> child = (Transaction<?>) spans[0];
             Span<?> span = (Span<?>) spans[1];
-            Transaction<?> parent = (Transaction<?>) spans[2];
             try {
                 if (child != null) {
                     LuceeErrors.markFailed(child, t);
@@ -155,8 +148,6 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
             } finally {
                 if (child != null) {
                     child.deactivate().end();
-                    parent.activate();
-                    span.activate(); // To make sure we end with the span active
                 }
                 span.deactivate().end();
             }

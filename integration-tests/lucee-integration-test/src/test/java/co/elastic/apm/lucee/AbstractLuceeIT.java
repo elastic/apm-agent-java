@@ -230,6 +230,21 @@ abstract class AbstractLuceeIT {
     }
 
     @Test
+    void internalRequestInsideAnotherSpanKeepsTheActivationStackConsistent() throws Exception {
+        // the hook of the application is a span, and it is active while the internal request runs
+        String page = imageTag.matches("5\\..*") ? "/nested5/index.cfm" : "/nested/index.cfm";
+        Scenario scenario = run(page);
+        List<JsonNode> hooks = scenario.spansWithAction("onRequestStart");
+        List<JsonNode> internal = scenario.spansWithAction("internalRequest");
+        assertThat(hooks).as(scenario.toString()).hasSize(1);
+        assertThat(internal).as(scenario.toString()).hasSize(1);
+        assertThat(internal.get(0).path("parent_id").asText()).as("the internal request is a child of the hook")
+            .isEqualTo(hooks.get(0).get("id").asText());
+        assertThat(lucee.getLogs()).as("the agent complains when a context is deactivated out of order")
+            .doesNotContain("Deactivating a context");
+    }
+
+    @Test
     void mailIsSubmittedInTheRequestAndDeliveredByTheSpoolerInTheSameTrace() throws Exception {
         Scenario scenario = run("/mail.cfm");
         List<JsonNode> submit = scenario.spansWithAction("submit");
