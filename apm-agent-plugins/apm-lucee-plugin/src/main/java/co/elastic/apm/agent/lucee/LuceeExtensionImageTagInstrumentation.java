@@ -68,9 +68,11 @@ public class LuceeExtensionImageTagInstrumentation extends LuceeBaseInstrumentat
             }
             String str = "Unknown Image";
             if (oSource instanceof CharSequence) {
-				str = oSource.toString();
                 if (base64) {
-                    str = "base64:" + str.substring(0, Math.min(50, str.length()));
+                    // the source is the image itself: keep its content out of the span name
+                    str = "base64 data (" + ((CharSequence) oSource).length() + " characters)";
+                } else {
+                    str = oSource.toString();
                 }
             } else if (oSource instanceof Resource) {
                 try {
