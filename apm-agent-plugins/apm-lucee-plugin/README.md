@@ -8,7 +8,7 @@ and a few other features as extensions, and the instrumentations match both the 
 | What | Reported as | Group |
 |---|---|---|
 | Incoming request | transaction (through the servlet plugin) | |
-| `internalRequest()` / `_internalRequest()` | transaction of the trace of the caller | `internalRequest` |
+| `internalRequest()` / `_internalRequest()` | transaction of the trace of the caller | `internal-request` |
 | `cfhttp`, HTTP file access | `external/http` span, trace headers propagated | `http-client`, `lucee-cfhttp` |
 | `cfexecute` | `process` span (action `execute`) named after the program, arguments are not reported | `execute` |
 | `cflock` | `lock-exclusive` / `lock-shared` span | `lock` |

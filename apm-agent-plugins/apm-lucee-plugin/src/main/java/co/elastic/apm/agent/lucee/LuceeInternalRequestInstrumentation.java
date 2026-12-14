@@ -48,6 +48,7 @@ import lucee.runtime.PageContext;
 public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentation {
 
     private static final String INTERNAL_REQUEST = "internalRequest";
+    private static final String GROUP = "internal-request";
     private static final String LUCEE_RUNTIME_TYPE_STRUCT = "lucee.runtime.type.Struct";
 
     @Override
@@ -74,7 +75,7 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
 
     @Override
     public Collection<String> getInstrumentationGroupNames() {
-        return Arrays.asList("lucee", INTERNAL_REQUEST);
+        return Arrays.asList("lucee", GROUP);
     }
 
     @Override
