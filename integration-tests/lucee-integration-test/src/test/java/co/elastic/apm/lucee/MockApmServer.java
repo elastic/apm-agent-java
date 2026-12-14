@@ -87,8 +87,8 @@ class MockApmServer extends GenericContainer<MockApmServer> {
     private static String inflate(byte[] input) {
         // wiremock gives the raw request body, which the agent compressed
         Inflater inflater = new Inflater();
-        inflater.setInput(input);
         try {
+            inflater.setInput(input);
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             byte[] buffer = new byte[4096];
             while (!inflater.finished()) {
@@ -98,10 +98,11 @@ class MockApmServer extends GenericContainer<MockApmServer> {
                 }
                 output.write(buffer, 0, count);
             }
-            inflater.end();
             return output.toString(StandardCharsets.UTF_8);
         } catch (DataFormatException e) {
             throw new IllegalStateException(e);
+        } finally {
+            inflater.end();
         }
     }
 }
