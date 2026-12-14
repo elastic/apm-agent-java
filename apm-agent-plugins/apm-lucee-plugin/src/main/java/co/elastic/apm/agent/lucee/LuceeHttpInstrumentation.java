@@ -71,7 +71,7 @@ public class LuceeHttpInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public Collection<String> getInstrumentationGroupNames() {
-        return Arrays.asList("http-client", "lucee-cfhttp");
+        return Arrays.asList("lucee", "http-client", "lucee-cfhttp");
     }
 
     @Override

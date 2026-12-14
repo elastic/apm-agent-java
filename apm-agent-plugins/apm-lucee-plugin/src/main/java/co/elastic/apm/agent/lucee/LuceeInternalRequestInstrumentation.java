@@ -74,7 +74,7 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
 
     @Override
     public Collection<String> getInstrumentationGroupNames() {
-        return Arrays.asList(INTERNAL_REQUEST);
+        return Arrays.asList("lucee", INTERNAL_REQUEST);
     }
 
     @Override
