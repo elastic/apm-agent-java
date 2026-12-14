@@ -75,7 +75,7 @@ public class LuceeErrorInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return OnErrorAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeErrorInstrumentation$OnErrorAdvice";
     }
 
     public static class OnErrorAdvice {

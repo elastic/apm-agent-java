@@ -53,7 +53,7 @@ public class LuceeApplicationInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return CfApplicationAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeApplicationInstrumentation$CfApplicationAdvice";
     }
     public static class CfApplicationAdvice {
 

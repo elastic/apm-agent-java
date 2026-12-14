@@ -62,7 +62,7 @@ public class LuceeMailQueueInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return MailQueueAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeMailQueueInstrumentation$MailQueueAdvice";
     }
 
     public static class MailQueueAdvice {

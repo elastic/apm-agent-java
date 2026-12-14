@@ -52,7 +52,7 @@ public class LuceeDbManagerGetConnectionInstrumentation extends LuceeBaseInstrum
 
     @Override
     public String getAdviceClassName() {
-        return CfDBMBeginStringAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeDbManagerGetConnectionInstrumentation$CfDBMBeginStringAdvice";
     }
     public static class CfDBMBeginStringAdvice {
 

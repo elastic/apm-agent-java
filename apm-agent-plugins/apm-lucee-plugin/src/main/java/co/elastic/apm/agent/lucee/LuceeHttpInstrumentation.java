@@ -77,7 +77,7 @@ public class LuceeHttpInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return CfHTTPAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeHttpInstrumentation$CfHTTPAdvice";
     }
     public static class CfHTTPAdvice {
 

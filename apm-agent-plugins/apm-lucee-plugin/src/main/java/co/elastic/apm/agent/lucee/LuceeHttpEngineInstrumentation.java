@@ -103,7 +103,7 @@ public class LuceeHttpEngineInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return CfHTTPEngineAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeHttpEngineInstrumentation$CfHTTPEngineAdvice";
     }
     public static class CfHTTPEngineAdvice {
 

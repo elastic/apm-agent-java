@@ -56,7 +56,7 @@ public class LuceeCreateObjectInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return CfJavaLoadAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeCreateObjectInstrumentation$CfJavaLoadAdvice";
     }
 
     public static class CfJavaLoadAdvice {

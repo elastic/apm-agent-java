@@ -60,7 +60,7 @@ public class LuceeResourceInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return CfResourceAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeResourceInstrumentation$CfResourceAdvice";
     }
     public static class CfResourceAdvice {
 

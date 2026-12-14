@@ -70,7 +70,7 @@ public class LuceeMailSpoolerInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return MailSpoolerAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeMailSpoolerInstrumentation$MailSpoolerAdvice";
     }
 
     public static class MailSpoolerAdvice {

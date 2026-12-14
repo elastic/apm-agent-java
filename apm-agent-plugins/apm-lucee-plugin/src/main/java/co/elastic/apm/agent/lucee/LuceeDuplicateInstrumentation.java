@@ -51,7 +51,7 @@ public class LuceeDuplicateInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return CfDuplicateAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeDuplicateInstrumentation$CfDuplicateAdvice";
     }
     public static class CfDuplicateAdvice {
         private static final ThreadLocal<Boolean> DUPLICATING = new ThreadLocal<>();

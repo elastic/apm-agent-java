@@ -56,7 +56,7 @@ public class LuceeDBManagerBeginIntegerInstrumentation extends LuceeBaseInstrume
 
     @Override
     public String getAdviceClassName() {
-        return CfDBMBeginIntegerAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeDBManagerBeginIntegerInstrumentation$CfDBMBeginIntegerAdvice";
     }
 
     public static class CfDBMBeginIntegerAdvice {

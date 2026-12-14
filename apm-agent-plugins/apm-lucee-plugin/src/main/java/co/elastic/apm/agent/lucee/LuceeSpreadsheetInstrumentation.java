@@ -72,7 +72,7 @@ public class LuceeSpreadsheetInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return WriteAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeSpreadsheetInstrumentation$WriteAdvice";
     }
 
     public static class WriteAdvice {

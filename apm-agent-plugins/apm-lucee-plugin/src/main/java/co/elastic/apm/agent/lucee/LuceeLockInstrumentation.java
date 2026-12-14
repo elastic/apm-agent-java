@@ -62,7 +62,7 @@ public class LuceeLockInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return CfLockAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeLockInstrumentation$CfLockAdvice";
     }
     public static class CfLockAdvice {
 

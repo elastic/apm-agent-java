@@ -53,7 +53,7 @@ public class LuceeExtensionImageTagInstrumentation extends LuceeBaseInstrumentat
 
     @Override
     public String getAdviceClassName() {
-        return CfImageAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeExtensionImageTagInstrumentation$CfImageAdvice";
     }
     public static class CfImageAdvice {
 

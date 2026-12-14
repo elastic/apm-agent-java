@@ -55,7 +55,7 @@ public class LuceeCompileInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return CfCompileAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeCompileInstrumentation$CfCompileAdvice";
     }
     public static class CfCompileAdvice {
 

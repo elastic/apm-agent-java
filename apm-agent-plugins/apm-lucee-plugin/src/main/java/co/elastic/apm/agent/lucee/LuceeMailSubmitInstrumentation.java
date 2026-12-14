@@ -61,7 +61,7 @@ public class LuceeMailSubmitInstrumentation extends LuceeBaseInstrumentation {
 
     @Override
     public String getAdviceClassName() {
-        return MailSubmitAdvice.class.getName();
+        return "co.elastic.apm.agent.lucee.LuceeMailSubmitInstrumentation$MailSubmitAdvice";
     }
 
     public static class MailSubmitAdvice {
