@@ -73,14 +73,16 @@ public class LuceeApplicationInstrumentation extends LuceeBaseInstrumentation {
                 return null;
             }
             
-            Object span = tracer.currentContext().createSpan()
-                    .withName(eventStringName)
-                    .withType("app")
-                    .withSubtype("handler")
-                    .withAction(eventStringName);
-            if (span != null) {
-                ((Span<?>)span).activate();
+            Span<?> span = tracer.currentContext().createSpan();
+            if (span == null) {
+                return null;
             }
+            span
+                .withName(eventStringName)
+                .withType("app")
+                .withSubtype("handler")
+                .withAction(eventStringName);
+            span.activate();
             return span;
         }
 

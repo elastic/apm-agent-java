@@ -74,15 +74,17 @@ public class LuceeJavaObjectInstrumentation extends LuceeBaseInstrumentation {
             }
 
             
-            Object span = tracer.currentContext().createSpan()
-                    .withName(getJavaClassName(obj) + "." + methodName + "()")
-                    .withType("app")
-                    .withSubtype("internal")
-                    .withAction("javaCall");
-
-            if (span != null) {
-                ((Span<?>)span).activate();
+            Span<?> span = tracer.currentContext().createSpan();
+            if (span == null) {
+                return null;
             }
+            span
+                .withName(getJavaClassName(obj) + "." + methodName + "()")
+                .withType("app")
+                .withSubtype("internal")
+                .withAction("javaCall");
+
+            span.activate();
             return span;
         }
 

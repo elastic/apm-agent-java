@@ -93,15 +93,16 @@ public class LuceeResourceInstrumentation extends LuceeBaseInstrumentation {
             }
 
             
-            Object span = tracer.currentContext().createSpan()
-                    .withName(FileName)
-                    .withType("app")
-                    .withSubtype("resource")
-                    .withAction(baseClass + ":" + methodName);
+            Span<?> span = tracer.currentContext().createSpan();
             if (span == null) {
                 return null;
             }
-            ((Span<?>)span).activate();
+            span
+                .withName(FileName)
+                .withType("app")
+                .withSubtype("resource")
+                .withAction(baseClass + ":" + methodName);
+            span.activate();
             return new Object[]{span, System.nanoTime()};
         }
 

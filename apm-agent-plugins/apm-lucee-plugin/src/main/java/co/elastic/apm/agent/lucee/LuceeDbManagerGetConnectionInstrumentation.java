@@ -64,15 +64,17 @@ public class LuceeDbManagerGetConnectionInstrumentation extends LuceeBaseInstrum
             }
 
             
-            Object span = tracer.currentContext().createSpan()
-                    .withName("getConnection")
-                    .withType("app")
-                    .withSubtype("internal")
-                    .withAction("getConnection");
-
-            if (span != null) {
-                ((Span<?>)span).activate();
+            Span<?> span = tracer.currentContext().createSpan();
+            if (span == null) {
+                return null;
             }
+            span
+                .withName("getConnection")
+                .withType("app")
+                .withSubtype("internal")
+                .withAction("getConnection");
+
+            span.activate();
             return span;
         }
 

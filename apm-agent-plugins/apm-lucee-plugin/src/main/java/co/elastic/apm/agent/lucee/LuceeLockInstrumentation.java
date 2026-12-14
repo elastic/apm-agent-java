@@ -98,14 +98,16 @@ public class LuceeLockInstrumentation extends LuceeBaseInstrumentation {
                     }
             }
             
-            Object span = tracer.currentContext().createSpan()
-                    .withName("CFLock " + lockName)
-                    .withType("app")
-                    .withSubtype("internal")
-                    .withAction((type==0)?"lock-shared":"lock-exclusive");
-            if (span != null) {
-                ((Span<?>)span).activate();
+            Span<?> span = tracer.currentContext().createSpan();
+            if (span == null) {
+                return null;
             }
+            span
+                .withName("CFLock " + lockName)
+                .withType("app")
+                .withSubtype("internal")
+                .withAction((type==0)?"lock-shared":"lock-exclusive");
+            span.activate();
             return span;
         }
 

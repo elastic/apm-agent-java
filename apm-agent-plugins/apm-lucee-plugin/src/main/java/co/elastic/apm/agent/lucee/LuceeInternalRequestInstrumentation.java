@@ -99,16 +99,16 @@ public class LuceeInternalRequestInstrumentation extends LuceeBaseInstrumentatio
 
             
             final AbstractSpan<?> currentTransaction = tracer.currentTransaction();
-            AbstractSpan<?> span = tracer.currentContext().createSpan()
+            Span<?> span = tracer.currentContext().createSpan();
+            if (span == null) {
+                return null;
+            }
+            span
                 .withName("internalRequest " + method + " " +template)
                 .withType("app")
                 .withSubtype("internal")
                 .withAction(INTERNAL_REQUEST);
-            if (span != null) {
-                ((Span<?>)span).activate();
-            } else {
-                return null;
-            }
+            span.activate();
 
             Map<String, String> headersMap = new HashMap<>();
             tracer.currentContext().propagateContext(headersMap, new LuceeIRHeaderSetter(), null);

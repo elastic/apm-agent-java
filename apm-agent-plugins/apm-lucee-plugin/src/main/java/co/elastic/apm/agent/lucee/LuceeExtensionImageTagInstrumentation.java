@@ -82,14 +82,16 @@ public class LuceeExtensionImageTagInstrumentation extends LuceeBaseInstrumentat
                 } catch (Throwable e) {}
             }
             
-            Object span = tracer.currentContext().createSpan()
-                    .withName("cfImage " + strAction + " on " + str)
-                    .withType("app")
-                    .withSubtype("internal")
-                    .withAction("image:" + strAction);
-            if (span != null) {
-                ((Span<?>)span).activate();
+            Span<?> span = tracer.currentContext().createSpan();
+            if (span == null) {
+                return null;
             }
+            span
+                .withName("cfImage " + strAction + " on " + str)
+                .withType("app")
+                .withSubtype("internal")
+                .withAction("image:" + strAction);
+            span.activate();
             return span;
         }
 

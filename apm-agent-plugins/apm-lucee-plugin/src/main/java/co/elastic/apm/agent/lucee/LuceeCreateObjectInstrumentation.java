@@ -70,15 +70,17 @@ public class LuceeCreateObjectInstrumentation extends LuceeBaseInstrumentation {
             }
 
             
-            Object span = tracer.currentContext().createSpan()
-                    .withName(className)
-                    .withType("app")
-                    .withSubtype("internal")
-                    .withAction("createObject");
-
-            if (span != null) {
-                ((Span<?>)span).activate();
+            Span<?> span = tracer.currentContext().createSpan();
+            if (span == null) {
+                return null;
             }
+            span
+                .withName(className)
+                .withType("app")
+                .withSubtype("internal")
+                .withAction("createObject");
+
+            span.activate();
             return span;
         }
 

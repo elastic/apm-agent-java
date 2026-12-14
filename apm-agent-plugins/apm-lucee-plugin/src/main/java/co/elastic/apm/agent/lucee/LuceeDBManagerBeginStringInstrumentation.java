@@ -67,15 +67,17 @@ public class LuceeDBManagerBeginStringInstrumentation extends LuceeBaseInstrumen
             }
 
             
-            Object span = tracer.currentContext().createSpan()
-                    .withName("BEGIN " + transactionIsolationLvl)
-                    .withType("app")
-                    .withSubtype("internal")
-                    .withAction("begin");
-
-            if (span != null) {
-                ((Span<?>)span).activate();
+            Span<?> span = tracer.currentContext().createSpan();
+            if (span == null) {
+                return null;
             }
+            span
+                .withName("BEGIN " + transactionIsolationLvl)
+                .withType("app")
+                .withSubtype("internal")
+                .withAction("begin");
+
+            span.activate();
             return span;
         }
 

@@ -71,15 +71,17 @@ public class LuceeDbManagerInstrumentation extends LuceeBaseInstrumentation {
             }
 
             
-            Object span = tracer.currentContext().createSpan()
-                    .withName(methodName)
-                    .withType("app")
-                    .withSubtype("internal")
-                    .withAction(methodName);
-
-            if (span != null) {
-                ((Span<?>)span).activate();
+            Span<?> span = tracer.currentContext().createSpan();
+            if (span == null) {
+                return null;
             }
+            span
+                .withName(methodName)
+                .withType("app")
+                .withSubtype("internal")
+                .withAction(methodName);
+
+            span.activate();
             return span;
         }
 

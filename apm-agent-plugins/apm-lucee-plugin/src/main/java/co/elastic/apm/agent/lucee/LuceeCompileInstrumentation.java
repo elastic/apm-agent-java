@@ -69,15 +69,17 @@ public class LuceeCompileInstrumentation extends LuceeBaseInstrumentation {
             }
 
             
-            Object span = tracer.currentContext().createSpan()
-                    .withName("Compilation of " + ps.getRealpathWithVirtual())
-                    .withType("app")
-                    .withSubtype("internal")
-                    .withAction("compile");
-
-            if (span != null) {
-                ((Span<?>)span).activate();
+            Span<?> span = tracer.currentContext().createSpan();
+            if (span == null) {
+                return null;
             }
+            span
+                .withName("Compilation of " + (ps != null ? ps.getRealpathWithVirtual() : "unknown source"))
+                .withType("app")
+                .withSubtype("internal")
+                .withAction("compile");
+
+            span.activate();
             return span;
         }
 

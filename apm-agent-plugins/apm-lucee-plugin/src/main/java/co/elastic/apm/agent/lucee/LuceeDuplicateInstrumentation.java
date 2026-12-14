@@ -71,15 +71,16 @@ public class LuceeDuplicateInstrumentation extends LuceeBaseInstrumentation {
             // is not called when the enter advice fails: it can't be left set
             DUPLICATING.set(Boolean.TRUE);
             try {
-                Object span = tracer.currentContext().createSpan()
-                    .withName("Duplication")
-                    .withType("app")
-                    .withSubtype("internal")
-                    .withAction("duplicate");
+                Span<?> span = tracer.currentContext().createSpan();
                 if (span == null) {
                     DUPLICATING.remove();
                     return null;
                 }
+                span
+                    .withName("Duplication")
+                    .withType("app")
+                    .withSubtype("internal")
+                    .withAction("duplicate");
                 ((Span<?>) span).activate();
                 return span;
             } catch (Throwable t) {
