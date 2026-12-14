@@ -63,5 +63,7 @@ class LuceeExecuteInstrumentationTest extends LuceeInstrumentationTestBase {
         assertThat(LuceeExecuteInstrumentation.programName("  ")).isEqualTo("unknown");
         assertThat(LuceeExecuteInstrumentation.programName("C:\\tools\\conv.exe /x")).isEqualTo("conv.exe");
         assertThat(LuceeExecuteInstrumentation.programName("\"/opt/my tool/run\"")).isEqualTo("run");
+        assertThat(LuceeExecuteInstrumentation.programName("\"/opt/my tool/run\" --token=secret")).isEqualTo("run");
+        assertThat(LuceeExecuteInstrumentation.programName("\"C:\\Program Files\\conv.exe\" /x /key=secret")).isEqualTo("conv.exe");
     }
 }
