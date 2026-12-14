@@ -34,6 +34,7 @@ import javax.annotation.Nullable;
 import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
 import static net.bytebuddy.matcher.ElementMatchers.named;
 
+import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Arrays;
 import java.util.ArrayList;
@@ -93,15 +94,20 @@ public class LuceeHttpInstrumentation extends LuceeBaseInstrumentation {
 
             
             // Use Lucee converter as url without protocol are accepted
+            if (objurl == null || objurl.trim().isEmpty()) {
+                // nothing to report: a span for "http://null" would be misleading
+                return null;
+            }
             URL url = null;
             Object span = null;
             try {
                 url = new URL(objurl);
-            }
-            catch (Throwable e) {
+            } catch (MalformedURLException e) {
                 try {
                     url = new URL("http://" + objurl);
-                } catch (Throwable seconde) {}
+                } catch (MalformedURLException second) {
+                    // reported below without destination
+                }
             }
             if (url != null) {
                 span = HttpClientHelper.startHttpClientSpan(

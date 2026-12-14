@@ -83,12 +83,12 @@ public class LuceeResourceInstrumentation extends LuceeBaseInstrumentation {
                 } catch (Throwable e) {}
             }
 
-            String[] classParts = className.split("\\.");
-            String baseClass = classParts.length>1?classParts[classParts.length - 1]:className;
-            String FileName = "Unknown";
+            int lastDot = className.lastIndexOf('.');
+            String baseClass = lastDot >= 0 ? className.substring(lastDot + 1) : className;
+            String fileName = "Unknown";
             if (res != null) {
                 try {
-                    FileName = res.getName();
+                    fileName = res.getName();
                 } catch (Throwable e) {}
             }
 
@@ -98,7 +98,7 @@ public class LuceeResourceInstrumentation extends LuceeBaseInstrumentation {
                 return null;
             }
             span
-                .withName(FileName)
+                .withName(fileName)
                 .withType("app")
                 .withSubtype("resource")
                 .withAction(baseClass + ":" + methodName);

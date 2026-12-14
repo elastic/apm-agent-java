@@ -88,11 +88,12 @@ public class LuceeExtensionImageTagInstrumentation extends LuceeBaseInstrumentat
             if (span == null) {
                 return null;
             }
+            String action = strAction != null ? strAction : "unknown";
             span
-                .withName("cfImage " + strAction + " on " + str)
+                .withName("cfImage " + action + " on " + str)
                 .withType("app")
                 .withSubtype("internal")
-                .withAction("image:" + strAction);
+                .withAction("image:" + action);
             span.activate();
             return span;
         }
