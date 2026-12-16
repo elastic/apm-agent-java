@@ -111,6 +111,17 @@ jobs:
         field-name: 'Agent'
         field-value: 'java'
 
+    - name: set product in project
+      id: set-project-product-field
+      if: steps.is_elastic_member.outputs.result == 'true' && github.event_name == 'pull_request_target'
+      uses: elastic/oblt-actions/github/project-field-set@37d142a1daa0cac6eaa7bb622a6dfaf1124eea0e # v1.44.0
+      with:
+        github-token: ${{ steps.get_token.outputs.token }}
+        project-id: 1829
+        item-id: ${{ steps.add-to-project.outputs.item-id }}
+        field-name: 'Product'
+        field-value: 'APM Java Agent'
+
     - name: set iteration in project
       id: set-project-iteration-field
       if: steps.is_elastic_member.outputs.result == 'true' && github.event_name == 'pull_request_target'
