@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>apm-agent-plugins</artifactId>
+        <groupId>co.elastic.apm</groupId>
+        <version>1.57.3-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>apm-lucee-plugin</artifactId>
+    <name>${project.groupId}:${project.artifactId}</name>
+
+    <properties>
+        <apm-agent-parent.base.dir>${project.basedir}/../..</apm-agent-parent.base.dir>
+        <!-- Lucee release the instrumentation matchers are verified against, see the lucee-X.Y profiles -->
+        <lucee.test.version>7.1.1.17</lucee.test.version>
+        <skipTests>false</skipTests>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.lucee</groupId>
+            <artifactId>lucee</artifactId>
+            <!-- loader API only, which is stable across all supported versions, see the lucee-X.Y profiles -->
+            <version>5.3.5.92</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>httpclient</artifactId>
+            <version>4.5.12</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>httpmime</artifactId>
+            <version>4.5.12</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- same version as the lucee-spreadsheet library of the apps this was written for -->
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>4.1.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>apm-httpclient-core</artifactId>
+            <version>${project.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-email</artifactId>
+            <version>1.5</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- the mail classes of Lucee 5.3 to 6.2 (cfmail) load javax.mail; Lucee 7 uses jakarta.mail, see the lucee-7.0 profile -->
+        <dependency>
+            <groupId>com.sun.mail</groupId>
+            <artifactId>javax.mail</artifactId>
+            <version>1.6.2</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>fetch-lucee-under-test</id>
+                        <phase>generate-test-resources</phase>
+                        <goals>
+                            <goal>copy</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipTests}</skip>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>org.lucee</groupId>
+                                    <artifactId>lucee</artifactId>
+                                    <version>${lucee.test.version}</version>
+                                    <type>jar</type>
+                                    <outputDirectory>${project.build.directory}/lucee-under-test</outputDirectory>
+                                    <!-- one file per version, copy skips existing files so a shared name would silently reuse another version -->
+                                    <destFileName>lucee-${lucee.test.version}.jar</destFileName>
+                                </artifactItem>
+                            </artifactItems>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- the Lucee jar bundles Felix, which breaks the agent test setup (URL handlers):
+                         tests load Lucee in an isolated class loader built from -Dlucee.jar instead -->
+                    <classpathDependencyExcludes>
+                        <classpathDependencyExclude>org.lucee:lucee</classpathDependencyExclude>
+                    </classpathDependencyExcludes>
+                    <systemPropertyVariables>
+                        <lucee.jar>${project.build.directory}/lucee-under-test/lucee-${lucee.test.version}.jar</lucee.jar>
+                        <lucee.version>${lucee.test.version}</lucee.version>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <!-- Run the matcher verification against any supported Lucee line: mvn test -Plucee-6.2 -->
+    <profiles>
+        <profile><id>lucee-5.3</id><properties><lucee.test.version>5.3.12.1</lucee.test.version></properties></profile>
+        <profile><id>lucee-5.4</id><properties><lucee.test.version>5.4.8.2</lucee.test.version></properties></profile>
+        <profile><id>lucee-6.0</id><properties><lucee.test.version>6.0.4.10</lucee.test.version></properties></profile>
+        <profile><id>lucee-6.1</id><properties><lucee.test.version>6.1.2.47</lucee.test.version></properties></profile>
+        <profile><id>lucee-6.2</id><properties><lucee.test.version>6.2.9.4</lucee.test.version></properties></profile>
+        <profile>
+            <id>lucee-7.0</id>
+            <properties><lucee.test.version>7.0.6.10</lucee.test.version></properties>
+            <dependencies>
+                <dependency><groupId>com.sun.mail</groupId><artifactId>jakarta.mail</artifactId><version>2.0.2</version><scope>test</scope></dependency>
+                <!-- Lucee 7+ moved from the javax to the jakarta servlet/jsp API -->
+                <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.0.0</version><scope>test</scope></dependency>
+                <dependency><groupId>jakarta.servlet.jsp</groupId><artifactId>jakarta.servlet.jsp-api</artifactId><version>3.1.1</version><scope>test</scope></dependency>
+                <!-- not bundled in the Lucee 7+ core anymore -->
+                <dependency><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.18.0</version><scope>test</scope></dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>lucee-7.1</id>
+            <!-- the default, the latest GA release: it runs on Java 17, and a plain build verifies it. Selecting any other profile replaces it -->
+            <activation><activeByDefault>true</activeByDefault></activation>
+            <properties><lucee.test.version>7.1.1.17</lucee.test.version></properties>
+            <dependencies>
+                <!-- Lucee 7+ moved from the javax to the jakarta servlet/jsp API -->
+                <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.0.0</version><scope>test</scope></dependency>
+                <dependency><groupId>jakarta.servlet.jsp</groupId><artifactId>jakarta.servlet.jsp-api</artifactId><version>3.1.1</version><scope>test</scope></dependency>
+                <!-- not bundled in the Lucee 7+ core anymore -->
+                <dependency><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.18.0</version><scope>test</scope></dependency>
+                <!-- IOUtil of Lucee 7.1+ initialises Tika -->
+                <dependency><groupId>org.apache.tika</groupId><artifactId>tika-core</artifactId><version>3.0.0</version><scope>test</scope></dependency>
+            </dependencies>
+        </profile>
+        <profile>
+            <id>lucee-8.0</id>
+            <properties><lucee.test.version>8.0.0.310</lucee.test.version></properties>
+            <dependencies>
+                <!-- Lucee 7+ moved from the javax to the jakarta servlet/jsp API -->
+                <dependency><groupId>jakarta.servlet</groupId><artifactId>jakarta.servlet-api</artifactId><version>6.0.0</version><scope>test</scope></dependency>
+                <dependency><groupId>jakarta.servlet.jsp</groupId><artifactId>jakarta.servlet.jsp-api</artifactId><version>3.1.1</version><scope>test</scope></dependency>
+                <!-- not bundled in the Lucee 7+ core anymore -->
+                <dependency><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.18.0</version><scope>test</scope></dependency>
+                <!-- IOUtil of Lucee 7.1+ initialises Tika -->
+                <dependency><groupId>org.apache.tika</groupId><artifactId>tika-core</artifactId><version>3.0.0</version><scope>test</scope></dependency>
+                <dependency><groupId>oro</groupId><artifactId>oro</artifactId><version>2.0.8</version><scope>test</scope></dependency>
+            </dependencies>
+        </profile>
+    </profiles>
+
+</project>
