@@ -30,13 +30,6 @@ jobs:
         permission-issues: read
         permission-pull-requests: write
 
-    - name: Add agent-java label
-      run: gh issue edit "${NUMBER}" --add-label "agent-java" --repo "$REPO"
-      env:
-        NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        REPO: ${{ github.repository }}
-
     - id: is_elastic_member
       uses: elastic/oblt-actions/github/is-member-of@f23029a7b85e29cd71b4d0d8bbea24fcb0c69c16 # v1.44.1
       with:
