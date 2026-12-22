@@ -37,9 +37,12 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static net.bytebuddy.matcher.ElementMatchers.hasSuperType;
+import static net.bytebuddy.matcher.ElementMatchers.isStatic;
 import static net.bytebuddy.matcher.ElementMatchers.nameContains;
 import static net.bytebuddy.matcher.ElementMatchers.named;
+import static net.bytebuddy.matcher.ElementMatchers.not;
 import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
+import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 
 public class ViewRenderInstrumentation extends ElasticApmInstrumentation {
 
@@ -146,6 +149,8 @@ public class ViewRenderInstrumentation extends ElasticApmInstrumentation {
                 .and(takesArgument(2, Constants.ServletImpl.JAKARTA.httpResponseClassMatcher()));
 
         return named("render")
+            .and(not(isStatic()))
+            .and(takesArguments(3))
             .and(takesArgument(0, named("java.util.Map")))
             .and(javaxMatcher.or(jakartaMatcher));
     }
