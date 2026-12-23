@@ -19,6 +19,7 @@
 package co.elastic.apm.agent.kafka;
 
 import co.elastic.apm.agent.testutils.JUnit4TestClassWithDependencyRunner;
+import org.apache.kafka.common.utils.AppInfoParser;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
@@ -38,13 +39,8 @@ public class KafkaClientVersionsIT {
     @Parameterized.Parameters(name = "{0}")
     public static Iterable<Object[]> data() {
         return Arrays.asList(new Object[][]{
-            // No real need to run both versions, the APIs are the same. Running both requires a separate module
-            // because within a module that declares the dependency, the Kafka client is loaded by the app class loader
-            // IN ADDITION to the test class loader. This works fine only when the tested version is the same as the
-            // dependency version, probably due to some static initializations done by the first one loaded.
-            // We use this test runner framework only so it runs from a class loader that is not the app class loader,
-            // in order to verify that we don't have class visibility problems.
-            {"3.1.0"}
+            // Match the version on Maven's test classpath to avoid loading two different Kafka clients.
+            {AppInfoParser.getVersion()}
         });
     }
 

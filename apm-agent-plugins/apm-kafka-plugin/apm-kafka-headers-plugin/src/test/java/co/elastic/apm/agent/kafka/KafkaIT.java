@@ -47,12 +47,14 @@ import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.kafka.common.errors.InterruptException;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.apache.kafka.common.utils.AppInfoParser;
 import org.junit.After;
 import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Ignore;
 import org.junit.Test;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.KafkaContainer;
 import org.testcontainers.shaded.com.google.common.collect.ImmutableMap;
 import org.testcontainers.utility.DockerImageName;
@@ -96,7 +98,7 @@ public class KafkaIT extends AbstractInstrumentationTest {
     public static final String PASSWORD_HEADER_KEY = "password";
     public static final String TEST_HEADER_VALUE = "test_header_value";
 
-    private static KafkaContainer kafka;
+    private static GenericContainer<?> kafka;
     private static int kafkaPort;
     private static String bootstrapServers;
     private static Consumer consumerThread;
@@ -115,13 +117,21 @@ public class KafkaIT extends AbstractInstrumentationTest {
 
     @BeforeClass
     public static void setup() {
-        // confluent versions 7.1.0 correspond Kafka versions 3.1.0 -
-        // https://docs.confluent.io/current/installation/versions-interoperability.html#cp-and-apache-ak-compatibility
-        kafka = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka").withTag("7.1.0"));
-        kafka.withCreateContainerCmdModifier(TestContainersUtils.withMemoryLimit(4096));
-        kafka.start();
-        kafkaPort = kafka.getMappedPort(KafkaContainer.KAFKA_PORT);
-        bootstrapServers = kafka.getBootstrapServers();
+        if (AppInfoParser.getVersion().startsWith("4.")) {
+            org.testcontainers.kafka.KafkaContainer broker = new org.testcontainers.kafka.KafkaContainer("apache/kafka:4.0.0");
+            broker.withCreateContainerCmdModifier(TestContainersUtils.withMemoryLimit(4096));
+            kafka = broker;
+            broker.start();
+            bootstrapServers = broker.getBootstrapServers();
+        } else {
+            // Confluent 7.1.0 ships with Kafka 3.1.0.
+            KafkaContainer broker = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka").withTag("7.1.0"));
+            broker.withCreateContainerCmdModifier(TestContainersUtils.withMemoryLimit(4096));
+            kafka = broker;
+            broker.start();
+            bootstrapServers = broker.getBootstrapServers();
+        }
+        kafkaPort = kafka.getFirstMappedPort();
         consumerThread = new Consumer();
         consumerThread.start();
         replyConsumer = createKafkaConsumer();
