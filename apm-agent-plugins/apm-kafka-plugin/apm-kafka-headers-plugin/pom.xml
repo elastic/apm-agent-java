@@ -9,6 +9,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <properties>
+        <kafka-clients.version>3.1.0</kafka-clients.version>
         <apm-agent-parent.base.dir>${project.basedir}/../../..</apm-agent-parent.base.dir>
     </properties>
 
@@ -19,7 +20,7 @@
         <dependency>
             <groupId>org.apache.kafka</groupId>
             <artifactId>kafka-clients</artifactId>
-            <version>3.1.0</version>
+            <version>${kafka-clients.version}</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -33,4 +34,12 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+    <profiles>
+        <profile>
+            <id>kafka-4-integration-tests</id>
+            <properties>
+                <kafka-clients.version>4.0.0</kafka-clients.version>
+            </properties>
+        </profile>
+    </profiles>
 </project>
