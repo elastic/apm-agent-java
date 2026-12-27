@@ -21,6 +21,13 @@ package co.elastic.apm.agent.sdk.internal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledForJreRange;
 import org.junit.jupiter.api.condition.JRE;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
@@ -39,5 +46,36 @@ public class ThreadUtilTest {
         };
         Thread thread = (Thread) Thread.class.getMethod("startVirtualThread", Runnable.class).invoke(null, task);
         assertThat(ThreadUtil.isVirtual(thread)).isTrue();
+    }
+
+    @Test
+    public void checkWithoutByteBuddyUnsafe(@TempDir Path tempDir) throws Exception {
+        // a fresh JVM is required because ThreadUtil is statically initialized only once per JVM
+        File stdout = tempDir.resolve("stdout.txt").toFile();
+        File stderr = tempDir.resolve("stderr.txt").toFile();
+        Process process = new ProcessBuilder(
+            System.getProperty("java.home") + File.separator + "bin" + File.separator + "java",
+            "-Dnet.bytebuddy.safe=true",
+            "-cp", System.getProperty("java.class.path"),
+            IsVirtualMain.class.getName())
+            .redirectOutput(stdout)
+            .redirectError(stderr)
+            .start();
+        try {
+            assertThat(process.waitFor(30, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            process.destroyForcibly();
+        }
+
+        assertThat(process.exitValue())
+            .describedAs(new String(Files.readAllBytes(stderr.toPath()), StandardCharsets.UTF_8))
+            .isZero();
+        assertThat(new String(Files.readAllBytes(stdout.toPath()), StandardCharsets.UTF_8).trim()).isEqualTo("false");
+    }
+
+    public static class IsVirtualMain {
+        public static void main(String[] args) {
+            System.out.println(ThreadUtil.isVirtual(Thread.currentThread()));
+        }
     }
 }

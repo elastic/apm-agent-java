@@ -18,62 +18,42 @@
  */
 package co.elastic.apm.agent.sdk.internal;
 
-import net.bytebuddy.ByteBuddy;
-import net.bytebuddy.dynamic.loading.ClassLoadingStrategy;
-import net.bytebuddy.implementation.MethodCall;
-import net.bytebuddy.matcher.ElementMatchers;
-
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 
 public class ThreadUtil {
 
-    interface VirtualChecker {
-        boolean isVirtual(Thread thread);
-    }
-
-    private static final VirtualChecker VIRTUAL_CHECKER = generateVirtualChecker();
-
+    /**
+     * Handle for Thread.isVirtual(), or {@code null} if the JVM does not support virtual threads.
+     * <p>
+     * Thread.isVirtual() has been added in Java 19 as preview and Java 21 as non preview, while this code targets Java 7,
+     * therefore it can't be called directly.
+     * Because this check can be used very frequently, we use a method handle stored in a static final field instead of reflection:
+     * the JIT can constant-fold and inline the invocation.
+     */
+    private static final MethodHandle IS_VIRTUAL = lookupIsVirtual();
 
     public static boolean isVirtual(Thread thread) {
-        return VIRTUAL_CHECKER.isVirtual(thread);
+        if (IS_VIRTUAL == null) {
+            return false; //virtual threads are not supported, therefore no thread is virtual
+        }
+        try {
+            return (boolean) IS_VIRTUAL.invokeExact(thread);
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
     }
 
-    /**
-     * Generates a VirtualChecker based on the current JVM.
-     * If the JVM does not support virtual threads, a VirtualChecker which always returns false is returned.
-     * <p>
-     * Otherwise we runtime generate an implementation which invokes Thread.isVirtual().
-     * We use runtime proxy generation because Thread.isVirtual() has been added in Java 19 as preview and Java 21 as non preview.
-     * Therefore we would require a compilation with Java 19 (non-LTS), because Java 20+ does not allow targeting Java 7.
-     * <p>
-     * Alternatively we could simply invoke Thread.isVirtual via reflection.
-     * However, because this check can be used very frequently we want to avoid the penalty / missing inline capability of reflection.
-     *
-     * @return the implementation for {@link VirtualChecker}.
-     */
-    private static VirtualChecker generateVirtualChecker() {
-        Method isVirtual = null;
+    private static MethodHandle lookupIsVirtual() {
         try {
-            isVirtual = Thread.class.getMethod("isVirtual");
-            isVirtual.invoke(Thread.currentThread()); //invoke to ensure it does not throw exceptions for preview versions
-            Class<? extends VirtualChecker> impl = new ByteBuddy()
-                .subclass(VirtualChecker.class)
-                .method(ElementMatchers.named("isVirtual"))
-                .intercept(MethodCall.invoke(isVirtual).onArgument(0))
-                .make()
-                .load(VirtualChecker.class.getClassLoader(), ClassLoadingStrategy.Default.INJECTION)
-                .getLoaded();
-            return impl.getConstructor().newInstance();
-        } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
-            return new VirtualChecker() {
-                @Override
-                public boolean isVirtual(Thread thread) {
-                    return false; //virtual threads are not supported, therefore no thread is virtual
-                }
-            };
-        } catch (InstantiationException e) {
-            throw new RuntimeException(e);
+            MethodHandle isVirtual = MethodHandles.publicLookup()
+                .findVirtual(Thread.class, "isVirtual", MethodType.methodType(boolean.class));
+            //invoke to ensure it does not throw exceptions for preview versions
+            boolean ignored = (boolean) isVirtual.invokeExact(Thread.currentThread());
+            return isVirtual;
+        } catch (Throwable e) {
+            return null;
         }
     }
 }
